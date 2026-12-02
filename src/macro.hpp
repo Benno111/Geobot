@@ -276,10 +276,7 @@ struct PlayerData {
     int m_followRelated;
     float m_unk838;
     int m_stateOnGround;
-    unsigned char m_stateUnk;
-    unsigned char m_stateNoStickX;
-    unsigned char m_stateNoStickY;
-    unsigned char m_stateUnk2;
+    float m_unusedFloatA80;
     int m_stateBoostX;
     int m_stateBoostY;
     int m_maybeStateForce2;
