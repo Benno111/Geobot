@@ -9,6 +9,8 @@
 #include <string>
 #include <ctime>
 
+struct MacroIndexSnapshot;
+
 struct MacroListEntry {
         std::filesystem::path path;
         std::string name;
@@ -95,6 +97,9 @@ public:
         std::shared_ptr<std::atomic_bool> listLoadCancel;
         std::mutex listLoadMutex;
         std::vector<MacroListEntry> pendingMacroEntries;
+        std::shared_ptr<const MacroIndexSnapshot> macroIndexSnapshot;
+        bool indexDirty = true;
+        void requestSearch(float dt = 0.f);
         std::vector<MacroListEntry> loadedMacroEntries;
 
 	static LoadMacroLayer* create(geode::Popup* layer, geode::Popup* layer2, bool autosaves);

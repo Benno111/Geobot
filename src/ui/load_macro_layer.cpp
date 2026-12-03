@@ -1,5 +1,7 @@
 #include "load_macro_layer.hpp"
 #include "scroll_ui.hpp"
+#include "macro_search_index.hpp"
+#include <chrono>
 #include "macro_editor.hpp"
 
 #include <Geode/modify/CCMenu.hpp>
@@ -8,6 +10,12 @@
 #ifdef GEODE_IS_WINDOWS
 #include <Windows.h>
 #endif
+
+struct MacroIndexSnapshot {
+    std::filesystem::path folder;
+    std::vector<MacroListEntry> entries;
+    geobot::MacroSearchIndex index;
+};
 
 namespace {
 #ifdef GEODE_IS_WINDOWS
@@ -67,12 +75,12 @@ namespace {
 		return favorites;
 	}
 
-	std::vector<MacroListEntry> buildMacroIndex(std::filesystem::path const& folder) {
+	std::vector<MacroListEntry> buildMacroIndex(std::filesystem::path const& folder, std::atomic_bool const& cancel) {
 		std::vector<MacroListEntry> entries;
 		std::error_code ec;
 		std::filesystem::directory_iterator it(folder, ec);
 		std::filesystem::directory_iterator end;
-		while (!ec && it != end) {
+		while (!ec && it != end && !cancel.load()) {
 			auto const& dirEntry = *it;
 			if (!dirEntry.is_regular_file(ec)) {
 				ec.clear();
@@ -143,10 +151,17 @@ void LoadMacroLayer::textChanged(TextInput* node) {
 	else
 		searchOff->setVisible(false);
 
+	unschedule(schedule_selector(LoadMacroLayer::requestSearch));
+	scheduleOnce(schedule_selector(LoadMacroLayer::requestSearch), 0.12f);
+}
+
+void LoadMacroLayer::requestSearch(float) {
 	reloadList(0);
 }
 
 void LoadMacroLayer::reloadList(int amount) {
+	unschedule(schedule_selector(LoadMacroLayer::requestSearch));
+	if (amount != 0) indexDirty = true;
 	CCNode* listLayer = menu->getChildByID("list-layer");
 	if (!listLayer) {
 		addList();
@@ -529,7 +544,7 @@ void LoadMacroLayer::clearListNodes() {
 	if (CCNode* lbl = menu->getChildByID("no-macros-label"))
 		lbl->removeFromParentAndCleanup(true);
 
-	if (CCNode* listLayer = m_buttonMenu->getChildByID("list-layer"))
+	if (CCNode* listLayer = menu->getChildByID("list-layer"))
 		listLayer->removeFromParentAndCleanup(true);
 
 	if (CCNode* bg = menu->getChildByID("background"))
@@ -562,18 +577,35 @@ void LoadMacroLayer::startBackgroundListLoad(bool refresh, float prevScroll) {
 	int generation = ++listLoadGeneration;
 
 	std::filesystem::path folder = Global::getFolderSettingPath(isAutosaves ? "autosaves_folder" : "macros_folder");
+	auto cached = indexDirty ? nullptr : macroIndexSnapshot;
+	if (cached && cached->folder != folder) cached.reset();
 	std::string searchSnapshot = search;
 	bool favoritesOnlySnapshot = favoritesOnly;
 	bool invertSortSnapshot = invertSort;
 	std::string favoritesSnapshot = Mod::get()->getSavedValue<std::string>(FAVORITE_MACROS_KEY);
 
 	retain();
-	std::thread([this, cancel, generation, folder, searchSnapshot, favoritesOnlySnapshot, invertSortSnapshot, favoritesSnapshot] {
-		std::vector<MacroListEntry> macroIndex = buildMacroIndex(folder);
+	std::thread([this, cancel, generation, folder, searchSnapshot, favoritesOnlySnapshot, invertSortSnapshot, favoritesSnapshot, cached] {
+		auto snapshot = cached;
+		if (!snapshot) {
+			auto fresh = std::make_shared<MacroIndexSnapshot>();
+			fresh->folder = folder;
+			fresh->entries = buildMacroIndex(folder, *cancel);
+			for (auto const& entry : fresh->entries) {
+				if (cancel->load()) break;
+				fresh->index.add(entry.searchName);
+			}
+			snapshot = fresh;
+		}
 		std::unordered_set<std::string> favoriteIDs = parseFavoriteIDs(favoritesSnapshot);
 
-		if (invertSortSnapshot)
-			std::reverse(macroIndex.begin(), macroIndex.end());
+		auto const& entries = snapshot->entries;
+		std::vector<size_t> matches;
+		if (!cancel->load()) matches = snapshot->index.find(searchSnapshot, [&](size_t i) {
+			return !cancel->load() && entries[i].searchName.find(searchSnapshot) != std::string::npos &&
+				(!favoritesOnlySnapshot || favoriteIDs.contains(macroPathID(entries[i].path)));
+		});
+		if (invertSortSnapshot) std::reverse(matches.begin(), matches.end());
 
 		std::vector<MacroListEntry> batch;
 		batch.reserve(kMacroListBatchSize);
@@ -584,6 +616,7 @@ void LoadMacroLayer::startBackgroundListLoad(bool refresh, float prevScroll) {
 
 			{
 				std::lock_guard<std::mutex> lock(listLoadMutex);
+				if (cancel->load()) return;
 				pendingMacroEntries.insert(pendingMacroEntries.end(), batch.begin(), batch.end());
 			}
 			batch.clear();
@@ -594,15 +627,10 @@ void LoadMacroLayer::startBackgroundListLoad(bool refresh, float prevScroll) {
 			});
 		};
 
-		for (auto& macro : macroIndex) {
+		for (auto id : matches) {
 			if (cancel->load())
 				break;
-			if (!searchSnapshot.empty() && macro.searchName.find(searchSnapshot) == std::string::npos)
-				continue;
-			if (favoritesOnlySnapshot && !favoriteIDs.contains(macroPathID(macro.path)))
-				continue;
-
-			batch.push_back(std::move(macro));
+			batch.push_back(entries[id]);
 
 			if (batch.size() >= kMacroListBatchSize)
 				flushBatch();
@@ -610,9 +638,12 @@ void LoadMacroLayer::startBackgroundListLoad(bool refresh, float prevScroll) {
 
 		flushBatch();
 
-		Loader::get()->queueInMainThread([this, cancel, generation] {
-			if (listLoadCancel == cancel && listLoadGeneration == generation)
+		Loader::get()->queueInMainThread([this, cancel, generation, snapshot] {
+			if (listLoadCancel == cancel && listLoadGeneration == generation) {
+				macroIndexSnapshot = snapshot;
+				indexDirty = false;
 				finishBackgroundListLoad();
+			}
 			release();
 		});
 	}).detach();
@@ -656,6 +687,7 @@ void LoadMacroLayer::finishBackgroundListLoad() {
 }
 
 void LoadMacroLayer::onExit() {
+	unschedule(schedule_selector(LoadMacroLayer::requestSearch));
 	cancelBackgroundListLoad();
 	xdb::Popup<geode::Popup*, geode::Popup*, bool>::onExit();
 }
