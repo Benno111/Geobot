@@ -23,7 +23,8 @@ private:
         m_title->setPosition(m_title->getPosition() + offset);
 
         CCMenu* menu = CCMenu::create();
-        m_mainLayer->addChild(menu);
+        menu->setPosition(CCDirector::sharedDirector()->getWinSize() / 2.f);
+        m_mainLayer->addChild(menu, 1);
 
         authorInput = TextInput::create(104, "Author", "chatFont.fnt");
         authorInput->setPosition({ 61, 42 });

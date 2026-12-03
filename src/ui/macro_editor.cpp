@@ -103,7 +103,7 @@ bool MacroEditLayer::setup() {
 
     selectedInputMenu = CCMenu::create();
     selectedInputMenu->setID("selected-input-menu");
-    m_mainLayer->addChild(selectedInputMenu);
+    m_mainLayer->addChild(selectedInputMenu, 2);
 
     CCLabelBMFont* lbl = CCLabelBMFont::create("Edit Macro", "goldFont.fnt");
     lbl->setPosition({117, 104});
@@ -144,7 +144,7 @@ bool MacroEditLayer::setup() {
     hoveredBg->setAnchorPoint({ 0.5, 0.5 });
     hoveredBg->setContentSize({ 471, 65 });
     hoveredBg->setVisible(false);
-    menu->addChild(hoveredBg);
+    menu->addChild(hoveredBg, -1);
 
     selectedBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     selectedBg->setColor({ 232, 255, 0 });
@@ -153,7 +153,7 @@ bool MacroEditLayer::setup() {
     selectedBg->setPositionX(-91);
     selectedBg->setAnchorPoint({ 0.5, 0.5 });
     selectedBg->setContentSize({ 471, 65 });
-    menu->addChild(selectedBg);
+    menu->addChild(selectedBg, -1);
 
     listBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     listBg->setColor({ 0,0,0 });
@@ -161,7 +161,7 @@ bool MacroEditLayer::setup() {
     listBg->setPositionX(-91);
     listBg->setAnchorPoint({ 0.5, 0.5 });
     listBg->setContentSize({ 194, 209 });
-    menu->addChild(listBg);
+    menu->addChild(listBg, -2);
 
     selectedInputBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     selectedInputBg->setColor({ 0,0,0 });
@@ -169,7 +169,7 @@ bool MacroEditLayer::setup() {
     selectedInputBg->setPosition({117, 4});
     selectedInputBg->setAnchorPoint({ 0.5, 0.5 });
     selectedInputBg->setContentSize({ 151, 167 });
-    menu->addChild(selectedInputBg);
+    menu->addChild(selectedInputBg, -2);
 
     CCSprite* spr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
     spr->setScale(0.55f);
@@ -290,7 +290,7 @@ bool MacroEditLayer::setup() {
     bg->setPosition({xPos + 91, yPos - 35});
     bg->setAnchorPoint({ 0.5, 0.5 });
     bg->setContentSize({ 140, 60 });
-    selectedInputMenu->addChild(bg);
+    selectedInputMenu->addChild(bg, -1);
 
     buttonLabel = CCLabelBMFont::create("Left", "bigFont.fnt");
     buttonLabel->setScale(0.375f);
@@ -322,7 +322,7 @@ bool MacroEditLayer::setup() {
     bg->setPosition({xPos + 91, yPos - 66});
     bg->setAnchorPoint({ 0.5, 0.5 });
     bg->setContentSize({ 140, 60 });
-    selectedInputMenu->addChild(bg);
+    selectedInputMenu->addChild(bg, -1);
 
     actionLabel = CCLabelBMFont::create("Hold", "bigFont.fnt");
     actionLabel->setScale(0.375f);
@@ -354,7 +354,7 @@ bool MacroEditLayer::setup() {
     bg->setPosition({xPos + 91, yPos - 97});
     bg->setAnchorPoint({ 0.5, 0.5 });
     bg->setContentSize({ 140, 60 });
-    selectedInputMenu->addChild(bg);
+    selectedInputMenu->addChild(bg, -1);
 
     playerLabel = CCLabelBMFont::create("One", "bigFont.fnt");
     playerLabel->setScale(0.375f);
@@ -402,7 +402,7 @@ void MacroEditLayer::loadPage(int page) {
     
     pageMenu = CCMenu::create();
     pageMenu->setID("page-menu");
-    m_mainLayer->addChild(pageMenu);
+    m_mainLayer->addChild(pageMenu, 1);
 
     updatePageInputs(page);
 

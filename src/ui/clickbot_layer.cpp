@@ -32,7 +32,8 @@ bool ClickbotLayer::setup() {
 	Utils::setBackgroundColor(m_bgSprite);
 
 	CCMenu* menu = CCMenu::create();
-	m_mainLayer->addChild(menu);
+	menu->setPosition(CCDirector::sharedDirector()->getWinSize() / 2.f);
+	m_mainLayer->addChild(menu, 1);
 
 	CCScale9Sprite* bg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
 	bg->setColor({ 0,0,0 });
@@ -40,7 +41,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-79, -10));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 245, 203 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	CCLabelBMFont* lbl = CCLabelBMFont::create("Clicks", "goldFont.fnt");
 	lbl->setPosition(ccp(-80, 78));
@@ -59,7 +60,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-150, 35));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-150, 35));
@@ -89,7 +90,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-29, 35));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-29, 35));
@@ -114,7 +115,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-150, -22));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-150, -22));
@@ -139,7 +140,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-29, -22));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-29, -22));
@@ -164,7 +165,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-150, -79));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-150, -79));
@@ -189,7 +190,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-29, -79));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-29, -79));
@@ -208,7 +209,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(128, -10));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 148, 203 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("Settings", "goldFont.fnt");
 	lbl->setPosition(ccp(128, 78));
@@ -308,7 +309,8 @@ bool ClickSettingsLayer::setup(std::string button, geode::Popup* layer) {
 	Utils::setBackgroundColor(m_bgSprite);
 
 	CCMenu* menu = CCMenu::create();
-	m_mainLayer->addChild(menu);
+	menu->setPosition(CCDirector::sharedDirector()->getWinSize() / 2.f);
+	m_mainLayer->addChild(menu, 1);
 
 	this->button = button;
 	this->clickbotLayer = layer;
@@ -325,7 +327,7 @@ bool ClickSettingsLayer::setup(std::string button, geode::Popup* layer) {
 	bg->setOpacity(88);
 	bg->setPosition(ccp(-37.5, 52));
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	filenameLabel = CCLabelBMFont::create(filename.c_str(), "chatFont.fnt");
 	filenameLabel->setPosition(ccp(-37.5, 52));

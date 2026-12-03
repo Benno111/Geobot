@@ -147,7 +147,7 @@ void LoadMacroLayer::textChanged(TextInput* node) {
 }
 
 void LoadMacroLayer::reloadList(int amount) {
-	CCNode* listLayer = m_buttonMenu->getChildByID("list-layer");
+	CCNode* listLayer = menu->getChildByID("list-layer");
 	if (!listLayer) {
 		addList();
 		return;
@@ -523,7 +523,7 @@ void LoadMacroLayer::cancelBackgroundListLoad() {
 }
 
 void LoadMacroLayer::clearListNodes() {
-	if (CCNode* scrollbar = m_buttonMenu->getChildByID("scrollbar"))
+	if (CCNode* scrollbar = menu->getChildByID("scrollbar"))
 		scrollbar->removeFromParentAndCleanup(true);
 
 	if (CCNode* lbl = menu->getChildByID("no-macros-label"))
@@ -532,7 +532,7 @@ void LoadMacroLayer::clearListNodes() {
 	if (CCNode* listLayer = m_buttonMenu->getChildByID("list-layer"))
 		listLayer->removeFromParentAndCleanup(true);
 
-	if (CCNode* bg = m_buttonMenu->getChildByID("background"))
+	if (CCNode* bg = menu->getChildByID("background"))
 		bg->removeFromParentAndCleanup(true);
 	unschedule(schedule_selector(LoadMacroLayer::updateListCulling));
 
@@ -646,13 +646,12 @@ void LoadMacroLayer::finishBackgroundListLoad() {
 	updateDynamicListLayout();
 	queuedRefresh = false;
 	if (loadedMacroEntries.empty()) {
-		cocos2d::CCSize winSize = cocos2d::CCDirector::sharedDirector()->getWinSize();
 		CCLabelBMFont* lbl = CCLabelBMFont::create(isAutosaves ? "No Autosaves" : "No Macros", "bigFont.fnt");
-		lbl->setPosition(winSize / 2);
+		lbl->setPosition({kMacroListOffsetX, kMacroListOffsetY});
 		lbl->setScale(0.5f);
 		lbl->setOpacity(100);
 		lbl->setID("no-macros-label");
-		menu->addChild(lbl);
+		menu->addChild(lbl, 3);
 	}
 }
 
@@ -666,14 +665,12 @@ void LoadMacroLayer::rebuildListFromLoaded(bool refresh, float prevScroll) {
 	allMacros.clear();
 	selectedMacros.clear();
 
-	cocos2d::CCSize winSize = cocos2d::CCDirector::sharedDirector()->getWinSize();
-
 	CCNode* listLayer = CCNode::create();
 	listLayer->setContentSize({ kMacroListWidth, kMacroListHeight });
-	listLayer->setPosition((winSize / 2.f) - (listLayer->getContentSize() / 2.f) + ccp(kMacroListOffsetX, kMacroListOffsetY));
+	listLayer->setPosition(CCPoint{0.f, 0.f} - (listLayer->getContentSize() / 2.f) + ccp(kMacroListOffsetX, kMacroListOffsetY));
 	listLayer->setZOrder(1);
 	listLayer->setID("list-layer");
-	m_buttonMenu->addChild(listLayer);
+	menu->addChild(listLayer, 1);
 
 	macroScroll = geode::ScrollLayer::create({ kMacroListWidth, kMacroListHeight });
 	macroScroll->setPosition(listLayer->getContentSize() / 2.f);
@@ -693,15 +690,15 @@ void LoadMacroLayer::rebuildListFromLoaded(bool refresh, float prevScroll) {
 	listBackground->setScale(0.7f);
 	listBackground->setColor({ 0,0,0 });
 	listBackground->setOpacity(75);
-	listBackground->setPosition((winSize / 2.f) + ccp(kMacroListOffsetX, kMacroListOffsetY));
+	listBackground->setPosition(ccp(kMacroListOffsetX, kMacroListOffsetY));
 	listBackground->setContentSize({ 461.1f, 255.1f });
 	listBackground->setID("background");
-	m_buttonMenu->addChild(listBackground);
+	menu->addChild(listBackground, -1);
 
 	macroScrollbar = Scrollbar::create(macroScroll);
 	if (macroScrollbar) {
 		macroScrollbar->setID("scrollbar");
-		m_buttonMenu->addChild(macroScrollbar, 2);
+		menu->addChild(macroScrollbar, 2);
 		geobot::scrollui::align(macroScroll, macroScrollbar);
 	}
 

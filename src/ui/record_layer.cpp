@@ -741,7 +741,7 @@ bool RecordLayer::setup() {
     m_closeBtn->getDisplayNode()->setScale(0.575f);
 
     menu = CCMenu::create();
-    m_mainLayer->addChild(menu);
+    m_mainLayer->addChild(menu, 1);
 
     warningSprite = CCSprite::createWithSpriteFrameName("geode.loader/info-alert.png");
     warningSprite->setScale(0.675f);
@@ -801,7 +801,7 @@ bool RecordLayer::setup() {
     bg->setPosition(ccp(-212, 121));
     bg->setAnchorPoint({ 0, 1 });
     bg->setContentSize({ 275, 151 });
-    menu->addChild(bg);
+    menu->addChild(bg, -1);
 
     bg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     bg->setScale(0.7f);
@@ -853,8 +853,8 @@ bool RecordLayer::setup() {
         settingsBg->setOpacity(90);
         settingsBg->setPosition({ -20.f, -85.f });
         settingsBg->setAnchorPoint({ 0.f, 0.f });
-        settingsBg->setContentSize({ 52.f, 181.f });
-        menu->addChild(settingsBg);
+        settingsBg->setContentSize({ 52.f / 0.7f, 181.f / 0.7f });
+        menu->addChild(settingsBg, -1);
 
         settingsBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
         settingsBg->setScale(0.7f);
@@ -862,16 +862,16 @@ bool RecordLayer::setup() {
         settingsBg->setOpacity(90);
         settingsBg->setPosition({ 38.f, -85.f });
         settingsBg->setAnchorPoint({ 0.f, 0.f });
-        settingsBg->setContentSize({ 243.f, 181.f });
-        menu->addChild(settingsBg);
+        settingsBg->setContentSize({ 179.f / 0.7f, 181.f / 0.7f });
+        menu->addChild(settingsBg, -1);
     }
 
     settingsSectionLabel = CCLabelBMFont::create("", "goldFont.fnt");
-    settingsSectionLabel->setPosition(macroMenuRewrite ? CCPoint { 159.5f, 95.f } : CCPoint { kSettingsCenterX, 92.f });
+    settingsSectionLabel->setPosition(macroMenuRewrite ? CCPoint { 122.5f, 95.f } : CCPoint { kSettingsCenterX, 92.f });
     settingsSectionLabel->setScale(0.42f);
     menu->addChild(settingsSectionLabel);
 
-    settingsScroll = geode::ScrollLayer::create(macroMenuRewrite ? cocos2d::CCSize { 243.f, 150.f } : kSettingsScrollSize);
+    settingsScroll = geode::ScrollLayer::create(macroMenuRewrite ? cocos2d::CCSize { 169.f, 150.f } : kSettingsScrollSize);
     settingsScroll->setPosition((macroMenuRewrite ? CCPoint { 38.f, -72.f } : kSettingsScrollPosition) + CCPoint { settingsScroll->getContentSize().width / 2.f, settingsScroll->getContentSize().height / 2.f });
     settingsScroll->setTouchEnabled(true);
     settingsScroll->enableScrollWheel(true);
@@ -885,8 +885,8 @@ bool RecordLayer::setup() {
 
     settingsCategoryButtons.clear();
     if (macroMenuRewrite) {
-        constexpr float categoryTopY = 56.f;
-        constexpr float categoryBottomY = 12.f;
+        constexpr float categoryTopY = 65.f;
+        constexpr float categoryBottomY = -65.f;
         constexpr float categoryWidth = 44.f;
         constexpr float categoryHeight = 38.f;
         size_t categoryCount = kSettingsCategories.size();
@@ -1170,7 +1170,7 @@ void RecordLayer::loadSetting(RecordSetting sett, float yPos, CCMenu* targetMenu
         tpsBg->setOpacity(75);
         tpsBg->setAnchorPoint({ 0, 1 });
         tpsBg->setContentSize({ 88, 55 });
-        tpsBg->setZOrder(29);
+        tpsBg->setZOrder(-1);
         nodes.push_back(static_cast<CCNode*>(tpsBg));
         targetMenu->addChild(tpsBg);
 
@@ -1204,7 +1204,7 @@ void RecordLayer::loadSetting(RecordSetting sett, float yPos, CCMenu* targetMenu
         bg->setOpacity(75);
         bg->setAnchorPoint({ 0, 1 });
         bg->setContentSize({ 88, 55 });
-        bg->setZOrder(29);
+        bg->setZOrder(-1);
         nodes.push_back(static_cast<CCNode*>(bg));
         targetMenu->addChild(bg);
 
@@ -1234,7 +1234,7 @@ void RecordLayer::loadSetting(RecordSetting sett, float yPos, CCMenu* targetMenu
         bg->setOpacity(75);
         bg->setAnchorPoint({ 0, 1 });
         bg->setContentSize({ 88, 55 });
-        bg->setZOrder(29);
+        bg->setZOrder(-1);
         nodes.push_back(static_cast<CCNode*>(bg));
         targetMenu->addChild(bg);
 
