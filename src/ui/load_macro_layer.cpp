@@ -46,7 +46,7 @@ namespace {
 	std::string macroDisplayName(std::filesystem::path const& path) {
 		std::string filename = path.filename().string();
 		std::string name = filename.substr(0, filename.find_last_of('.'));
-		if (path.extension() == ".json")
+		if (path.extension() == ".json" && path.stem().extension() == ".gdr")
 			name = name.substr(0, name.find_last_of('.'));
 		return name;
 	}
@@ -101,6 +101,7 @@ namespace {
 class $modify(CCMenu) {
 	virtual bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) {
 		CCScene* scene = CCDirector::sharedDirector()->getRunningScene();
+		if (!scene) return CCMenu::ccTouchBegan(touch, event);
 		LoadMacroLayer* layer = scene->getChildByType<LoadMacroLayer>(0);
 
         if (!layer) return CCMenu::ccTouchBegan(touch, event);
@@ -120,15 +121,13 @@ class $modify(CCMenu) {
 };
 
 void LoadMacroLayer::open(geode::Popup* layer, geode::Popup* layer2, bool autosaves) {
-	std::filesystem::path path = Global::getFolderSettingPath("macros_folder");
-	if (!std::filesystem::exists(path))
-		return FLAlertLayer::create("Error", "There was an error getting the folder. ID: 6", "Ok")->show();
-
-	path = Global::getFolderSettingPath("autosaves_folder");
-	if (!std::filesystem::exists(path))
-		return FLAlertLayer::create("Error", "There was an error getting the folder. ID: 61", "Ok")->show();
+	std::filesystem::path path = Global::getFolderSettingPath(autosaves ? "autosaves_folder" : "macros_folder");
+	std::error_code ec;
+	if (!std::filesystem::is_directory(path, ec))
+		return FLAlertLayer::create("Error", "The selected macro folder is unavailable.", "Ok")->show();
 
 	LoadMacroLayer* layerReal = create(layer, layer2, autosaves);
+	if (!layerReal) return;
 	layerReal->m_noElasticity = true;
 	layerReal->show();
 }
