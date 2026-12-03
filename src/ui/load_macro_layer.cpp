@@ -1,4 +1,5 @@
 #include "load_macro_layer.hpp"
+#include "scroll_ui.hpp"
 #include "macro_editor.hpp"
 
 #include <Geode/modify/CCMenu.hpp>
@@ -34,7 +35,7 @@ namespace {
 	constexpr float kMacroRowHeight = 35.f;
 	constexpr float kMacroListWidth = 323.f;
 	constexpr float kMacroListHeight = 180.f;
-	constexpr float kMacroListOffsetX = -100.f;
+	constexpr float kMacroListOffsetX = 0.f;
 	constexpr float kMacroListOffsetY = -20.f;
 	constexpr char const* FAVORITE_MACROS_KEY = "favorite_macros";
 
@@ -107,9 +108,10 @@ class $modify(CCMenu) {
         if (!layer) return CCMenu::ccTouchBegan(touch, event);
 
         cocos2d::CCPoint pos = touch->getLocation();
-		float yCenter = CCDirector::sharedDirector()->getWinSize().height / 2.f;
-
-		if (pos.y > yCenter - 100) return CCMenu::ccTouchBegan(touch, event);
+		if (!layer->macroScroll) return CCMenu::ccTouchBegan(touch, event);
+		auto local = layer->macroScroll->convertToNodeSpace(pos);
+		auto size = layer->macroScroll->getContentSize();
+		if (CCRect{0.f, 0.f, size.width, size.height}.containsPoint(local)) return CCMenu::ccTouchBegan(touch, event);
 
 		for (MacroCell* cell : layer->allMacros) {
 			if (cell->menu == this)
@@ -155,12 +157,10 @@ void LoadMacroLayer::reloadList(int amount) {
 	float posY = 0.f;
 	if (macroScroll && macroScroll->m_contentLayer) {
 		childrenCount = static_cast<int>(allMacros.size());
-		posY = macroScroll->m_contentLayer->getPositionY();
+		posY = geobot::scrollui::offsetFromTop(macroScroll->m_contentLayer->getPositionY(), macroScroll->getContentSize().height, macroScroll->m_contentLayer->getContentSize().height);
 	}
 
-	listLayer->removeFromParentAndCleanup(true);
-	if (CCNode* bg = m_buttonMenu->getChildByID("background"))
-		bg->removeFromParentAndCleanup(true);
+	clearListNodes();
 
 	selectedMacros.clear();
 	allMacros.clear();
@@ -168,7 +168,7 @@ void LoadMacroLayer::reloadList(int amount) {
 	if (!isMerge)
 		selectAllToggle->toggle(false);
 
-	addList(childrenCount > 7 && amount != 0, posY + (35.f * amount));
+	addList(childrenCount > 0 && amount != 0, posY);
 }
 
 void LoadMacroLayer::showLoadingScreen() {
@@ -643,7 +643,8 @@ void LoadMacroLayer::finishBackgroundListLoad() {
 	drainPendingListEntries();
 	listLoadInProgress = false;
 	hideLoadingScreen();
-	updateDynamicListLayout(queuedScroll, queuedRefresh);
+	updateDynamicListLayout();
+	queuedRefresh = false;
 	if (loadedMacroEntries.empty()) {
 		cocos2d::CCSize winSize = cocos2d::CCDirector::sharedDirector()->getWinSize();
 		CCLabelBMFont* lbl = CCLabelBMFont::create(isAutosaves ? "No Autosaves" : "No Macros", "bigFont.fnt");
@@ -675,7 +676,7 @@ void LoadMacroLayer::rebuildListFromLoaded(bool refresh, float prevScroll) {
 	m_buttonMenu->addChild(listLayer);
 
 	macroScroll = geode::ScrollLayer::create({ kMacroListWidth, kMacroListHeight });
-	macroScroll->setPosition(CCPoint { 0.f, 0.f } + CCPoint { 102.f, 75.f });
+	macroScroll->setPosition(listLayer->getContentSize() / 2.f);
 	macroScroll->setTouchEnabled(true);
 	macroScroll->enableScrollWheel(true);
 	listLayer->addChild(macroScroll);
@@ -698,12 +699,11 @@ void LoadMacroLayer::rebuildListFromLoaded(bool refresh, float prevScroll) {
 	m_buttonMenu->addChild(listBackground);
 
 	macroScrollbar = Scrollbar::create(macroScroll);
-	macroScrollbar->setPosition({
-		(winSize.width / 2.f) + (listLayer->getScaledContentSize().width / 2.f) + 4.f + kMacroListOffsetX,
-		(winSize.height / 2.f) + kMacroListOffsetY
-	});
-	macroScrollbar->setID("scrollbar");
-	m_buttonMenu->addChild(macroScrollbar);
+	if (macroScrollbar) {
+		macroScrollbar->setID("scrollbar");
+		m_buttonMenu->addChild(macroScrollbar, 2);
+		geobot::scrollui::align(macroScroll, macroScrollbar);
+	}
 
 	appendLoadedListEntries();
 	updateDynamicListLayout(prevScroll, refresh);
@@ -745,6 +745,8 @@ void LoadMacroLayer::appendLoadedListEntries() {
 	}
 
 	updateDynamicListLayout(queuedScroll, queuedRefresh);
+	if (queuedRefresh && macroScroll && macroScroll->m_contentLayer->getContentSize().height - macroScroll->getContentSize().height >= queuedScroll)
+		queuedRefresh = false;
 }
 
 void LoadMacroLayer::updateDynamicListLayout(float prevScroll, bool restoreScroll) {
@@ -769,13 +771,9 @@ void LoadMacroLayer::updateDynamicListLayout(float prevScroll, bool restoreScrol
 			rowBg->setPosition({ 0.f, y });
 	}
 
-	if (macroScrollbar)
-		macroScrollbar->setVisible(contentHeight > viewHeight + 1.f);
-
-	if (restoreScroll)
-		macroScroll->m_contentLayer->setPositionY(prevScroll);
-	else if (previousContentHeight > 0.f)
-		macroScroll->m_contentLayer->setPositionY(previousScroll - (contentHeight - previousContentHeight));
+	float distance = restoreScroll ? prevScroll : geobot::scrollui::offsetFromTop(previousScroll, viewHeight, previousContentHeight);
+	macroScroll->m_contentLayer->setPositionY(geobot::scrollui::positionFromTop(distance, viewHeight, contentHeight));
+	geobot::scrollui::refresh(macroScroll, macroScrollbar);
 
 	updateListCulling();
 }
@@ -786,7 +784,7 @@ void LoadMacroLayer::updateListCulling(float) {
 
 	CCPoint viewBottomLeft = macroScroll->convertToWorldSpace({ 0.f, 0.f });
 	float viewBottom = viewBottomLeft.y;
-	float viewTop = viewBottom + macroScroll->getContentSize().height;
+	float viewTop = macroScroll->convertToWorldSpace({0.f, macroScroll->getContentSize().height}).y;
 
 	for (size_t i = 0; i < allMacros.size(); i++) {
 		MacroCell* cell = allMacros[i];
@@ -794,7 +792,8 @@ void LoadMacroLayer::updateListCulling(float) {
 			continue;
 
 		CCPoint rowBottomLeft = macroListMenu->convertToWorldSpace(cell->getPosition());
-		bool visible = rowBottomLeft.y < viewTop && rowBottomLeft.y + kMacroRowHeight > viewBottom;
+		float rowTop = macroListMenu->convertToWorldSpace(cell->getPosition() + CCPoint{0.f, kMacroRowHeight}).y;
+		bool visible = rowBottomLeft.y < viewTop && rowTop > viewBottom;
 		cell->setVisible(visible);
 		if (cell->menu)
 			cell->menu->setEnabled(visible);

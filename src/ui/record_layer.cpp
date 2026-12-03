@@ -1,4 +1,5 @@
 #include "record_layer.hpp"
+#include "scroll_ui.hpp"
 #include "macro_editor.hpp"
 #include "game_ui.hpp"
 #include "clickbot_layer.hpp"
@@ -20,7 +21,7 @@ namespace {
 constexpr cocos2d::CCSize kSettingsScrollSize { 210.f, 150.f };
 constexpr cocos2d::CCPoint kSettingsScrollPosition { 0.f, -72.f };
 constexpr float kSettingsCenterX = 105.f;
-constexpr float kSettingsScrollbarX = 214.f;
+
 
 bool parseU64Safe(std::string const& raw, unsigned long long& out) {
 	if (raw.empty()) return false;
@@ -871,14 +872,16 @@ bool RecordLayer::setup() {
     menu->addChild(settingsSectionLabel);
 
     settingsScroll = geode::ScrollLayer::create(macroMenuRewrite ? cocos2d::CCSize { 243.f, 150.f } : kSettingsScrollSize);
-    settingsScroll->setPosition((macroMenuRewrite ? CCPoint { 38.f, -72.f } : kSettingsScrollPosition) + CCPoint { 102.f, 75.f });
+    settingsScroll->setPosition((macroMenuRewrite ? CCPoint { 38.f, -72.f } : kSettingsScrollPosition) + CCPoint { settingsScroll->getContentSize().width / 2.f, settingsScroll->getContentSize().height / 2.f });
     settingsScroll->setTouchEnabled(true);
     settingsScroll->enableScrollWheel(true);
     menu->addChild(settingsScroll);
 
     settingsScrollbar = geode::Scrollbar::create(settingsScroll);
-    settingsScrollbar->setPosition(macroMenuRewrite ? CCPoint { 274.f, 0.f } : CCPoint { kSettingsScrollbarX, 0.f });
-    menu->addChild(settingsScrollbar);
+    if (settingsScrollbar) {
+        menu->addChild(settingsScrollbar, 2);
+        geobot::scrollui::align(settingsScroll, settingsScrollbar);
+    }
 
     settingsCategoryButtons.clear();
     if (macroMenuRewrite) {
@@ -1314,10 +1317,6 @@ void RecordLayer::loadSettingsList() {
     float viewWidth = settingsScroll->getContentSize().width;
     float viewHeight = settingsScroll->getContentSize().height;
     float contentHeight = std::max(viewHeight, topPadding + bottomPadding + settingCount * rowSpacing);
-    bool canScroll = contentHeight > viewHeight + 1.f;
-
-    if (settingsScrollbar)
-        settingsScrollbar->setVisible(canScroll);
 
     if (settingsSectionLabel) {
         settingsSectionLabel->setString(category.title.c_str());
@@ -1344,6 +1343,7 @@ void RecordLayer::loadSettingsList() {
     }
 
     settingsScroll->scrollToTop();
+    geobot::scrollui::refresh(settingsScroll, settingsScrollbar);
     updateTPS();
 }
 
