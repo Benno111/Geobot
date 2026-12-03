@@ -5,7 +5,7 @@
 #include "ui/record_layer.hpp"
 #include "practice_fixes/practice_fixes.hpp"
 
-#include <Geode/binding/LevelEditorLayer.hpp>
+#include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/AppDelegate.hpp>
 #include <Geode/modify/GameStatsManager.hpp>
 #include <Geode/modify/GJGameLevel.hpp>
@@ -136,6 +136,29 @@ void clearMovementStateForRespawnWindow(GJBaseGameLayer* layer) {
     clearPlayer(layer->m_player2);
 }
 }
+
+class $modify(GeobotEditorPlaytest, LevelEditorLayer) {
+    void onPlaytest() {
+        auto& g = Global::get();
+        const bool playing = g.state == state::playing;
+        if (playing) {
+            Macro::resetVariables();
+            Macro::preparePlayback();
+            g.previousFrame = 0;
+            g.respawnFrame = -1;
+            g.leftOver = 0.f;
+            g.restart = false;
+            g.restartLater = false;
+            g.firstAttempt = false;
+            g.clearMovementUntilFrame = -1;
+            for (int i = 0; i < 6; ++i) {
+                g.heldButtons[i] = false;
+                g.wasHolding[i] = false;
+            }
+        }
+        LevelEditorLayer::onPlaytest();
+    }
+};
 
 class $modify(PlayLayer) {
     struct Fields {

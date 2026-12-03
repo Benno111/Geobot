@@ -293,15 +293,29 @@ CCMenu* findSettingsMenu(CCLayer* layer) {
     return nullptr;
 }
 
-void addgeobotPauseButton(cocos2d::CCLayer* layer, bool usePauseMenuLayout = false) {
+void addgeobotPauseButton(cocos2d::CCLayer* layer, bool usePauseMenuLayout = false, bool editorStyle = false) {
     if (Global::isBuildExpired()) return;
 
 #ifdef GEODE_IS_WINDOWS
     if (!Mod::get()->getSettingValue<bool>("menu_show_button")) return;
 #endif
 
-    CCSprite* sprite = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
-    sprite->setScale(0.35f);
+    if (findNodeByIDRecursive(layer, "geobot-button"_spr)) return;
+
+    CCNode* sprite = nullptr;
+    if (editorStyle) {
+        auto* button = ButtonSprite::create("Geobot", "goldFont.fnt", "GJ_button_01.png", 0.8f);
+        if (button) {
+            button->setScale(0.65f);
+            sprite = button;
+        }
+    }
+    if (!sprite) {
+        auto* icon = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
+        if (!icon) return;
+        icon->setScale(0.35f);
+        sprite = icon;
+    }
 
     CCMenuItemSpriteExtra* btn = CCMenuItemSpriteExtra::create(
         sprite,
@@ -322,7 +336,8 @@ void addgeobotPauseButton(cocos2d::CCLayer* layer, bool usePauseMenuLayout = fal
 
     if (auto settingsBtn = findNodeByIDRecursive(layer, "settings-button")) {
         if (auto settingsMenu = typeinfo_cast<CCMenu*>(settingsBtn->getParent())) {
-            btn->setPosition(settingsBtn->getPosition() + ccp(-42.f, 0.f));
+            float spacing = editorStyle ? (settingsBtn->getScaledContentSize().width + btn->getScaledContentSize().width) / 2.f + 6.f : 42.f;
+            btn->setPosition(settingsBtn->getPosition() + ccp(-spacing, 0.f));
             settingsMenu->addChild(btn);
             return;
         }
@@ -332,7 +347,7 @@ void addgeobotPauseButton(cocos2d::CCLayer* layer, bool usePauseMenuLayout = fal
         if (CCArray* children = settingsMenu->getChildren()) {
             if (children->count() > 0) {
                 if (CCNode* first = static_cast<CCNode*>(children->objectAtIndex(0)))
-                    btn->setPosition(first->getPosition() + ccp(-42.f, 0.f));
+                    btn->setPosition(first->getPosition() + ccp(editorStyle ? -65.f : -42.f, 0.f));
             }
         }
 
@@ -390,7 +405,7 @@ class $modify(PauseLayer) {
 class $modify(EditorPauseLayer) {
     void customSetup() {
         EditorPauseLayer::customSetup();
-        addgeobotPauseButton(this);
+        addgeobotPauseButton(this, false, true);
     }
 };
 
