@@ -66,7 +66,7 @@ protected:
 
 	~RecordLayer() override {
 		cocos2d::CCTouchDispatcher::get()->unregisterForcePrio(this);
-	    Global::get().layer = nullptr;
+	    if (Global::get().layer == this) Global::get().layer = nullptr;
 	}
 
 public:
@@ -92,6 +92,7 @@ public:
 
 	void openLoadMacro(CCObject*);
 
+	void openClickbotSettings(CCObject*);
 	void openSaveMacro(CCObject*);
 
 

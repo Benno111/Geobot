@@ -75,7 +75,7 @@ const std::vector<SettingsCategory> kSettingsCategories {
             { "Lock Delta:", "lock_delta", InputType::None },
             { "Auto Stop Playing:", "auto_stop_playing", InputType::None },
             { "TPS Bypass:", "macro_tps_enabled", InputType::Tps, 0.4f },
-            { "Enable Clickbot:", "clickbot_enabled", InputType::Settings, 0.325f, menu_selector(ClickbotLayer::open)},
+            { "Enable Clickbot:", "clickbot_enabled", InputType::Settings, 0.325f, menu_selector(RecordLayer::openClickbotSettings)},
             { "Ignore inputs:", "macro_ignore_inputs", InputType::None },
             { "Macros Folder:", "macros_folder_btn", InputType::Action, 0.325f, menu_selector(RecordLayer::openMacrosFolder) },
             { "Hide playing label:", "macro_hide_playing_label", InputType::None },
@@ -423,6 +423,10 @@ $execute{
   });
 };
 
+void RecordLayer::openClickbotSettings(CCObject*) {
+    if (auto* layer = ClickbotLayer::create()) layer->show();
+}
+
 void RecordLayer::openSaveMacro(CCObject*) {
     SaveMacroLayer::open();
 }
@@ -441,8 +445,7 @@ RecordLayer* RecordLayer::openMenu(bool instant) {
     PlayLayer* pl = PlayLayer::get();
     bool cursor = false;
 
-    CCArray* children = CCDirector::sharedDirector()->getRunningScene()->getChildren();
-    CCObject* child;
+    if (!CCDirector::sharedDirector()->getRunningScene()) return nullptr;
 
     if (g.layer)
         static_cast<RecordLayer*>(g.layer)->onClose(nullptr);
@@ -459,6 +462,10 @@ RecordLayer* RecordLayer::openMenu(bool instant) {
 #endif
 
     RecordLayer* layer = create();
+    if (!layer) {
+        if (cursor && pl) PlatformToolbox::hideCursor();
+        return nullptr;
+    }
     layer->cursorWasHidden = cursor;
     layer->m_noElasticity = instant;
     layer->show();
@@ -476,7 +483,7 @@ void RecordLayer::onClose(CCObject*) {
     if (cursorWasHidden && pl)
         PlatformToolbox::hideCursor();
 
-    Global::get().layer = nullptr;
+    if (Global::get().layer == this) Global::get().layer = nullptr;
 
     this->setKeypadEnabled(false);
     this->setTouchEnabled(false);
@@ -570,7 +577,7 @@ void RecordLayer::onEditMacro(CCObject*) {
 }
 
 void RecordLayer::macroInfo(CCObject*) {
-    MacroInfoLayer::create()->show();
+    if (auto* layer = MacroInfoLayer::create()) layer->show();
 }
 
 void RecordLayer::textChanged(CCTextInputNode* node) {

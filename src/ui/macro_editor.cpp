@@ -2,6 +2,9 @@
 #include "record_layer.hpp"
 
 #include <Geode/modify/FLAlertLayer.hpp>
+#include <charconv>
+#include <limits>
+#include <algorithm>
 
 MacroEditLayer* editLayer = nullptr;
 
@@ -44,7 +47,7 @@ class $modify(FLAlertLayer) {
 };
 
 MacroEditLayer::~MacroEditLayer() {
-    editLayer = nullptr;
+    if (editLayer == this) editLayer = nullptr;
 };
 
 void MacroEditLayer::onClose(CCObject*) {
@@ -388,6 +391,8 @@ bool MacroEditLayer::setup() {
 }
 
 void MacroEditLayer::loadPage(int page) {
+    const int maxPage = static_cast<int>(std::max<size_t>(1, (inputs.size() + 5) / 6));
+    page = std::clamp(page, 1, maxPage);
     currentPage = page;
 
     pageInput->setString(std::to_string(currentPage).c_str());
@@ -519,10 +524,13 @@ void MacroEditLayer::textChanged(TextInput* input) {
 
     std::string text = input->getString();
 
-    if (text == "") return;
+    if (text.empty()) return;
+    int parsed = 0;
+    auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    if (ec != std::errc{} || end != text.data() + text.size() || parsed < 0) return;
 
     if (input == editLayer->pageInput) {
-        int page = std::stoi(text);
+        int page = parsed;
 
         if (page <= 0) return;
 
@@ -533,7 +541,7 @@ void MacroEditLayer::textChanged(TextInput* input) {
     }
 
     if (input == editLayer->frameInput) {
-        int frame = std::stoi(text);
+        int frame = parsed;
 
         editLayer->changeSelectedInputFrame(frame, false);
 
@@ -649,64 +657,26 @@ void MacroEditLayer::switchPage(CCObject* obj) {
 }
 
 void MacroEditLayer::switchFrame(CCObject* obj) {
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto input = inputs[selectedInputIndex];
     
     int sum = getSum(obj);
 
-    if (input.frame == 0 && sum == -1) return;
+    if ((input.frame == 0 && sum == -1) || (input.frame >= std::numeric_limits<int>::max() && sum > 0)) return;
 
     changeSelectedInputFrame(input.frame + sum);
 }
 
 void MacroEditLayer::changeSelectedInputFrame(int frame, bool isArrow) {
+    if (frame < 0 || selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto input = inputs[selectedInputIndex];
-
+    if (input.frame == frame) return;
     input.frame = frame;
-    
     inputs.erase(inputs.begin() + selectedInputIndex);
-    
-    size_t addedAt = 0;
-
-    for (size_t i = 0; i < inputs.size(); i++) {
-        int currentFrame = inputs[i].frame;
-        int nextFrame = i != inputs.size() - 1 ? inputs[i + 1].frame : -1;
-
-        if ((selectedInputIndex == 0 && input.frame < currentFrame) || frame <= inputs[0].frame) {
-            inputs.insert(inputs.begin(), input);
-
-            addedAt = 0;
-
-            break;
-        }
-
-        if (selectedInputIndex == inputs.size() && isArrow) {
-
-            addedAt = selectedInputIndex;
-            inputs.push_back(input);
-
-            auto secLast = inputs.size() - 2;
-
-            if (inputs[secLast].frame > input.frame) {
-                auto inputCopy = inputs[secLast];
-
-                inputs.erase(inputs.begin() + secLast);
-                inputs.push_back(inputCopy);
-
-                addedAt = selectedInputIndex - 1;
-            }
-
-            break;
-        }
-
-        if ((input.frame > currentFrame && input.frame <= nextFrame) || nextFrame == -1) {
-
-            inputs.insert(inputs.begin() + i + 1, input);
-            
-            addedAt = i + 1;
-
-            break;
-        }
-    }
+    auto position = std::upper_bound(inputs.begin(), inputs.end(), input.frame,
+        [](auto value, auto const& entry) { return value < entry.frame; });
+    size_t addedAt = static_cast<size_t>(position - inputs.begin());
+    inputs.insert(position, input);
 
     int co = addedAt / 6;
     int newPage = co + 1;
@@ -722,6 +692,7 @@ void MacroEditLayer::changeSelectedInputFrame(int frame, bool isArrow) {
 void MacroEditLayer::switchButton(CCObject* obj) {
     int sum = getSum(obj);
 
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto& input = inputs[selectedInputIndex];
     
     input.button += sum;
@@ -735,6 +706,7 @@ void MacroEditLayer::switchButton(CCObject* obj) {
 }
 
 void MacroEditLayer::switchAction(CCObject* obj) {
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto& input = inputs[selectedInputIndex];
 
     input.down = !input.down;
@@ -745,6 +717,7 @@ void MacroEditLayer::switchAction(CCObject* obj) {
 }
 
 void MacroEditLayer::switchPlayer(CCObject* obj) {
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto& input = inputs[selectedInputIndex];
 
     input.player2 = !input.player2;

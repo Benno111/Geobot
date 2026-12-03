@@ -84,6 +84,7 @@ public:
         }
 
         SaveMacroLayer* layerReal = create();
+        if (!layerReal) return;
         layerReal->m_noElasticity = true;
         layerReal->show();
     }

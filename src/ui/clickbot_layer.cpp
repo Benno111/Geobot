@@ -66,10 +66,13 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	CCSprite* spr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
-	spr->setScale(0.375f);
+	auto makeOptionsSprite = [] {
+		auto* sprite = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+		sprite->setScale(0.375f);
+		return sprite;
+	};
 
-	CCMenuItemSpriteExtra* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	CCMenuItemSpriteExtra* btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(-94, 35));
 	btn->setID("hold_click");
 	menu->addChild(btn);
@@ -94,7 +97,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(27, 35));
 	btn->setID("release_click");
 	menu->addChild(btn);
@@ -119,7 +122,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(-94, -22));
 	btn->setID("hold_left");
 	menu->addChild(btn);
@@ -144,7 +147,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(27, -22));
 	btn->setID("release_left");
 	menu->addChild(btn);
@@ -169,7 +172,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(-94, -79));
 	btn->setID("hold_right");
 	menu->addChild(btn);
@@ -194,7 +197,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(27, -79));
 	btn->setID("release_right");
 	menu->addChild(btn);
@@ -254,7 +257,7 @@ bool ClickbotLayer::setup() {
 	CCSprite* spriteOn = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
 	CCSprite* spriteOff = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
 
-	CCMenuItemToggler* toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(RecordLayer::toggleSetting));
+	CCMenuItemToggler* toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(ClickbotLayer::toggleClickSetting));
 	toggle->setScale(0.55f);
 	toggle->setPosition(ccp(73, -40));
 	toggle->toggle(Mod::get()->getSavedValue<bool>("clickbot_playing_only"));
@@ -267,7 +270,7 @@ bool ClickbotLayer::setup() {
 	lbl->setScale(0.3f);
 	menu->addChild(lbl);
 
-	toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(RecordLayer::toggleSetting));
+	toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(ClickbotLayer::toggleClickSetting));
 	toggle->setScale(0.55f);
 	toggle->setPosition(ccp(73, -70));
 	toggle->toggle(Mod::get()->getSavedValue<bool>("clickbot_holding_only"));
