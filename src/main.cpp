@@ -1,6 +1,7 @@
 #include "includes.hpp"
 
 #include "ui/game_ui.hpp"
+#include "ui/macro_index_service.hpp"
 #include "ui/record_layer.hpp"
 #include "practice_fixes/practice_fixes.hpp"
 
@@ -158,6 +159,8 @@ class $modify(PlayLayer) {
         }
 
         Global::updateKeybinds();
+        geobot::macroindex::warm(Global::getFolderSettingPath("macros_folder"));
+        geobot::macroindex::warm(Global::getFolderSettingPath("autosaves_folder"));
 
         auto now = std::chrono::system_clock::now();
         g.currentSession = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();

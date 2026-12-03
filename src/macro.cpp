@@ -1,3 +1,4 @@
+#include "ui/macro_index_service.hpp"
 #include "includes.hpp"
 #include "ui/record_layer.hpp"
 #include "ui/game_ui.hpp"
@@ -234,6 +235,8 @@ int Macro::save(std::string author, std::string desc, std::string path, bool jso
         return 22;
 
     f.close();
+    if (!f) return 22;
+    geobot::macroindex::invalidate(std::filesystem::path(path).parent_path());
 
     return 0;
 }

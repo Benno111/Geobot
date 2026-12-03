@@ -1,6 +1,9 @@
 #include "load_macro_layer.hpp"
 #include "scroll_ui.hpp"
 #include "macro_search_index.hpp"
+#include "macro_index_service.hpp"
+#include <condition_variable>
+#include <map>
 #include <chrono>
 #include "macro_editor.hpp"
 
@@ -107,6 +110,75 @@ namespace {
 	}
 }
 
+
+namespace {
+struct IndexSlot {
+    std::mutex mutex;
+    std::condition_variable ready;
+    std::shared_ptr<const MacroIndexSnapshot> snapshot;
+    std::atomic_uint64_t revision{1};
+    uint64_t builtRevision = 0;
+    bool building = false;
+    std::filesystem::file_time_type stamp{};
+};
+std::shared_ptr<IndexSlot> indexSlot(std::filesystem::path const& folder) {
+    static std::mutex mutex;
+    static std::map<std::filesystem::path, std::shared_ptr<IndexSlot>> slots;
+    std::lock_guard lock(mutex);
+    auto& slot = slots[folder.lexically_normal()];
+    if (!slot) slot = std::make_shared<IndexSlot>();
+    return slot;
+}
+std::shared_ptr<const MacroIndexSnapshot> sharedMacroIndex(std::filesystem::path const& folder) {
+    auto slot = indexSlot(folder);
+    std::unique_lock lock(slot->mutex);
+    for (;;) {
+        std::error_code ec;
+        auto stamp = std::filesystem::last_write_time(folder, ec);
+        auto revision = slot->revision.load();
+        if (slot->snapshot && !ec && slot->stamp == stamp && slot->builtRevision == revision)
+            return slot->snapshot;
+        if (slot->building) {
+            slot->ready.wait(lock, [&]{ return !slot->building; });
+            continue;
+        }
+        slot->building = true;
+        lock.unlock();
+        std::shared_ptr<MacroIndexSnapshot> fresh;
+        try {
+            fresh = std::make_shared<MacroIndexSnapshot>();
+            fresh->folder = folder;
+            std::atomic_bool neverCancel{false};
+            fresh->entries = buildMacroIndex(folder, neverCancel);
+            for (auto const& entry : fresh->entries) fresh->index.add(entry.searchName);
+        } catch (...) {
+            lock.lock();
+            slot->building = false;
+            slot->ready.notify_all();
+            throw;
+        }
+        lock.lock();
+        slot->snapshot = fresh;
+        slot->stamp = stamp;
+        slot->builtRevision = revision;
+        slot->building = false;
+        slot->ready.notify_all();
+        if (slot->revision.load() == revision) return fresh;
+    }
+}
+}
+void geobot::macroindex::warm(std::filesystem::path folder) {
+    if (folder.empty()) return;
+    std::thread([folder = std::move(folder)] {
+        try { sharedMacroIndex(folder); } catch (...) {}
+    }).detach();
+}
+void geobot::macroindex::invalidate(std::filesystem::path folder) {
+    if (folder.empty()) return;
+    indexSlot(folder)->revision.fetch_add(1);
+    warm(std::move(folder));
+}
+
 class $modify(CCMenu) {
 	virtual bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) {
 		CCScene* scene = CCDirector::sharedDirector()->getRunningScene();
@@ -161,7 +233,7 @@ void LoadMacroLayer::requestSearch(float) {
 
 void LoadMacroLayer::reloadList(int amount) {
 	unschedule(schedule_selector(LoadMacroLayer::requestSearch));
-	if (amount != 0) indexDirty = true;
+	if (amount != 0) geobot::macroindex::invalidate(Global::getFolderSettingPath(isAutosaves ? "autosaves_folder" : "macros_folder"));
 	CCNode* listLayer = menu->getChildByID("list-layer");
 	if (!listLayer) {
 		addList();
@@ -577,26 +649,16 @@ void LoadMacroLayer::startBackgroundListLoad(bool refresh, float prevScroll) {
 	int generation = ++listLoadGeneration;
 
 	std::filesystem::path folder = Global::getFolderSettingPath(isAutosaves ? "autosaves_folder" : "macros_folder");
-	auto cached = indexDirty ? nullptr : macroIndexSnapshot;
-	if (cached && cached->folder != folder) cached.reset();
 	std::string searchSnapshot = search;
 	bool favoritesOnlySnapshot = favoritesOnly;
 	bool invertSortSnapshot = invertSort;
 	std::string favoritesSnapshot = Mod::get()->getSavedValue<std::string>(FAVORITE_MACROS_KEY);
 
 	retain();
-	std::thread([this, cancel, generation, folder, searchSnapshot, favoritesOnlySnapshot, invertSortSnapshot, favoritesSnapshot, cached] {
-		auto snapshot = cached;
-		if (!snapshot) {
-			auto fresh = std::make_shared<MacroIndexSnapshot>();
-			fresh->folder = folder;
-			fresh->entries = buildMacroIndex(folder, *cancel);
-			for (auto const& entry : fresh->entries) {
-				if (cancel->load()) break;
-				fresh->index.add(entry.searchName);
-			}
-			snapshot = fresh;
-		}
+	std::thread([this, cancel, generation, folder, searchSnapshot, favoritesOnlySnapshot, invertSortSnapshot, favoritesSnapshot] {
+		std::shared_ptr<const MacroIndexSnapshot> snapshot;
+		try { snapshot = sharedMacroIndex(folder); }
+		catch (...) { snapshot = std::make_shared<MacroIndexSnapshot>(); }
 		std::unordered_set<std::string> favoriteIDs = parseFavoriteIDs(favoritesSnapshot);
 
 		auto const& entries = snapshot->entries;
@@ -638,10 +700,8 @@ void LoadMacroLayer::startBackgroundListLoad(bool refresh, float prevScroll) {
 
 		flushBatch();
 
-		Loader::get()->queueInMainThread([this, cancel, generation, snapshot] {
+		Loader::get()->queueInMainThread([this, cancel, generation] {
 			if (listLoadCancel == cancel && listLoadGeneration == generation) {
-				macroIndexSnapshot = snapshot;
-				indexDirty = false;
 				finishBackgroundListLoad();
 			}
 			release();
@@ -1116,6 +1176,7 @@ void MacroCell::deleteMacro(bool reload) {
 		return FLAlertLayer::create("Error", "There was an error deleting this macro. ID: 7", "Ok")->show();
 	}
 	else {
+		geobot::macroindex::invalidate(path.parent_path());
 		static_cast<LoadMacroLayer*>(loadLayer)->setFavorite(path, false);
 		if (reload) {
 			static_cast<LoadMacroLayer*>(loadLayer)->reloadList();

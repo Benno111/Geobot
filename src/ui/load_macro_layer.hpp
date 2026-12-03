@@ -97,8 +97,6 @@ public:
         std::shared_ptr<std::atomic_bool> listLoadCancel;
         std::mutex listLoadMutex;
         std::vector<MacroListEntry> pendingMacroEntries;
-        std::shared_ptr<const MacroIndexSnapshot> macroIndexSnapshot;
-        bool indexDirty = true;
         void requestSearch(float dt = 0.f);
         std::vector<MacroListEntry> loadedMacroEntries;
 
