@@ -32,7 +32,8 @@ bool ClickbotLayer::setup() {
 	Utils::setBackgroundColor(m_bgSprite);
 
 	CCMenu* menu = CCMenu::create();
-	m_mainLayer->addChild(menu);
+	menu->setPosition(CCDirector::sharedDirector()->getWinSize() / 2.f);
+	m_mainLayer->addChild(menu, 1);
 
 	CCScale9Sprite* bg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
 	bg->setColor({ 0,0,0 });
@@ -40,7 +41,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-79, -10));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 245, 203 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	CCLabelBMFont* lbl = CCLabelBMFont::create("Clicks", "goldFont.fnt");
 	lbl->setPosition(ccp(-80, 78));
@@ -59,17 +60,20 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-150, 35));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-150, 35));
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	CCSprite* spr = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
-	spr->setScale(0.375f);
+	auto makeOptionsSprite = [] {
+		auto* sprite = CCSprite::createWithSpriteFrameName("GJ_optionsBtn_001.png");
+		sprite->setScale(0.375f);
+		return sprite;
+	};
 
-	CCMenuItemSpriteExtra* btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	CCMenuItemSpriteExtra* btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(-94, 35));
 	btn->setID("hold_click");
 	menu->addChild(btn);
@@ -86,7 +90,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-29, 35));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-29, 35));
@@ -94,7 +98,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(27, 35));
 	btn->setID("release_click");
 	menu->addChild(btn);
@@ -111,7 +115,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-150, -22));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-150, -22));
@@ -119,7 +123,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(-94, -22));
 	btn->setID("hold_left");
 	menu->addChild(btn);
@@ -136,7 +140,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-29, -22));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-29, -22));
@@ -144,7 +148,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(27, -22));
 	btn->setID("release_left");
 	menu->addChild(btn);
@@ -161,7 +165,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-150, -79));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-150, -79));
@@ -169,7 +173,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(-94, -79));
 	btn->setID("hold_right");
 	menu->addChild(btn);
@@ -186,7 +190,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(-29, -79));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("easter egg", "chatFont.fnt");
 	lbl->setPosition(ccp(-29, -79));
@@ -194,7 +198,7 @@ bool ClickbotLayer::setup() {
 	menu->addChild(lbl);
 	labels.push_back(lbl);
 
-	btn = CCMenuItemSpriteExtra::create(spr, this, menu_selector(ClickbotLayer::openClickSettings));
+	btn = CCMenuItemSpriteExtra::create(makeOptionsSprite(), this, menu_selector(ClickbotLayer::openClickSettings));
 	btn->setPosition(ccp(27, -79));
 	btn->setID("release_right");
 	menu->addChild(btn);
@@ -205,7 +209,7 @@ bool ClickbotLayer::setup() {
 	bg->setPosition(ccp(128, -10));
 	bg->setAnchorPoint({ 0.5, 0.5 });
 	bg->setContentSize({ 148, 203 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	lbl = CCLabelBMFont::create("Settings", "goldFont.fnt");
 	lbl->setPosition(ccp(128, 78));
@@ -254,7 +258,7 @@ bool ClickbotLayer::setup() {
 	CCSprite* spriteOn = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
 	CCSprite* spriteOff = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
 
-	CCMenuItemToggler* toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(RecordLayer::toggleSetting));
+	CCMenuItemToggler* toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(ClickbotLayer::toggleClickSetting));
 	toggle->setScale(0.55f);
 	toggle->setPosition(ccp(73, -40));
 	toggle->toggle(Mod::get()->getSavedValue<bool>("clickbot_playing_only"));
@@ -267,7 +271,7 @@ bool ClickbotLayer::setup() {
 	lbl->setScale(0.3f);
 	menu->addChild(lbl);
 
-	toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(RecordLayer::toggleSetting));
+	toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(ClickbotLayer::toggleClickSetting));
 	toggle->setScale(0.55f);
 	toggle->setPosition(ccp(73, -70));
 	toggle->toggle(Mod::get()->getSavedValue<bool>("clickbot_holding_only"));
@@ -305,7 +309,8 @@ bool ClickSettingsLayer::setup(std::string button, geode::Popup* layer) {
 	Utils::setBackgroundColor(m_bgSprite);
 
 	CCMenu* menu = CCMenu::create();
-	m_mainLayer->addChild(menu);
+	menu->setPosition(CCDirector::sharedDirector()->getWinSize() / 2.f);
+	m_mainLayer->addChild(menu, 1);
 
 	this->button = button;
 	this->clickbotLayer = layer;
@@ -322,7 +327,7 @@ bool ClickSettingsLayer::setup(std::string button, geode::Popup* layer) {
 	bg->setOpacity(88);
 	bg->setPosition(ccp(-37.5, 52));
 	bg->setContentSize({ 230, 55 });
-	menu->addChild(bg);
+	menu->addChild(bg, -1);
 
 	filenameLabel = CCLabelBMFont::create(filename.c_str(), "chatFont.fnt");
 	filenameLabel->setPosition(ccp(-37.5, 52));
@@ -414,7 +419,7 @@ void ClickSettingsLayer::onRestore(CCObject*) {
 
 	settings.disabled = false;
 	
-	std::filesystem::path path = Mod::get()->getResourcesDir() / fmt::format("default_{}.mp3", button);
+	std::filesystem::path path = Mod::get()->getResourcesDir().toStdPath().unwrap() / fmt::format("default_{}.mp3", button);
 
 	filenameLabel->setString(path.filename().string().c_str());
 

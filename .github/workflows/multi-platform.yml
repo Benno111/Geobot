@@ -36,7 +36,6 @@ jobs:
         - name: iOS
           os: macos-latest
           target: iOS
-          ccache_variant: sccache
 
     name: ${{ matrix.config.name }}
     runs-on: ${{ matrix.config.os }}
@@ -47,6 +46,7 @@ jobs:
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
+          sdk: given
           bindings: geode-sdk/bindings
           build-config: ${{ matrix.config.build-type || 'Release' }}
           ccache-variant: ${{ matrix.config.ccache_variant || 'default' }}

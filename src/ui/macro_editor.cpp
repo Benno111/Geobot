@@ -2,6 +2,9 @@
 #include "record_layer.hpp"
 
 #include <Geode/modify/FLAlertLayer.hpp>
+#include <charconv>
+#include <limits>
+#include <algorithm>
 
 MacroEditLayer* editLayer = nullptr;
 
@@ -44,7 +47,7 @@ class $modify(FLAlertLayer) {
 };
 
 MacroEditLayer::~MacroEditLayer() {
-    editLayer = nullptr;
+    if (editLayer == this) editLayer = nullptr;
 };
 
 void MacroEditLayer::onClose(CCObject*) {
@@ -100,7 +103,7 @@ bool MacroEditLayer::setup() {
 
     selectedInputMenu = CCMenu::create();
     selectedInputMenu->setID("selected-input-menu");
-    m_mainLayer->addChild(selectedInputMenu);
+    m_mainLayer->addChild(selectedInputMenu, 2);
 
     CCLabelBMFont* lbl = CCLabelBMFont::create("Edit Macro", "goldFont.fnt");
     lbl->setPosition({117, 104});
@@ -141,7 +144,7 @@ bool MacroEditLayer::setup() {
     hoveredBg->setAnchorPoint({ 0.5, 0.5 });
     hoveredBg->setContentSize({ 471, 65 });
     hoveredBg->setVisible(false);
-    menu->addChild(hoveredBg);
+    menu->addChild(hoveredBg, -1);
 
     selectedBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     selectedBg->setColor({ 232, 255, 0 });
@@ -150,7 +153,7 @@ bool MacroEditLayer::setup() {
     selectedBg->setPositionX(-91);
     selectedBg->setAnchorPoint({ 0.5, 0.5 });
     selectedBg->setContentSize({ 471, 65 });
-    menu->addChild(selectedBg);
+    menu->addChild(selectedBg, -1);
 
     listBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     listBg->setColor({ 0,0,0 });
@@ -158,7 +161,7 @@ bool MacroEditLayer::setup() {
     listBg->setPositionX(-91);
     listBg->setAnchorPoint({ 0.5, 0.5 });
     listBg->setContentSize({ 194, 209 });
-    menu->addChild(listBg);
+    menu->addChild(listBg, -2);
 
     selectedInputBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     selectedInputBg->setColor({ 0,0,0 });
@@ -166,7 +169,7 @@ bool MacroEditLayer::setup() {
     selectedInputBg->setPosition({117, 4});
     selectedInputBg->setAnchorPoint({ 0.5, 0.5 });
     selectedInputBg->setContentSize({ 151, 167 });
-    menu->addChild(selectedInputBg);
+    menu->addChild(selectedInputBg, -2);
 
     CCSprite* spr = CCSprite::createWithSpriteFrameName("GJ_arrow_01_001.png");
     spr->setScale(0.55f);
@@ -218,9 +221,9 @@ bool MacroEditLayer::setup() {
     menu->addChild(lbl);
 
     pageInput = TextInput::create(36, "0");
-    pageInput->getInputNode()->setAllowedChars("0123456789");
-    pageInput->getInputNode()->setMaxLabelLength(5);
-    pageInput->getInputNode()->setDelegate(this);
+    pageInput->setFilter("0123456789");
+    pageInput->setMaxCharCount(5);
+    pageInput->setCallback([this](std::string const&) { textChanged(pageInput); });
     pageInput->setPosition({23.5, 91});
     pageInput->setScale(0.55f);
     menu->addChild(pageInput);
@@ -243,9 +246,9 @@ bool MacroEditLayer::setup() {
     frameInput = TextInput::create(70, "236");
     frameInput->setPosition({xPos + 91, yPos});
     frameInput->setScale(0.625f);
-    frameInput->getInputNode()->setAllowedChars("0123456789");
-    frameInput->getInputNode()->setMaxLabelLength(8);
-    frameInput->getInputNode()->setDelegate(this);
+    frameInput->setFilter("0123456789");
+    frameInput->setMaxCharCount(8);
+    frameInput->setCallback([this](std::string const&) { textChanged(frameInput); });
     selectedInputMenu->addChild(frameInput);
 
     spr = CCSprite::createWithSpriteFrameName("edit_leftBtn_001.png");
@@ -287,7 +290,7 @@ bool MacroEditLayer::setup() {
     bg->setPosition({xPos + 91, yPos - 35});
     bg->setAnchorPoint({ 0.5, 0.5 });
     bg->setContentSize({ 140, 60 });
-    selectedInputMenu->addChild(bg);
+    selectedInputMenu->addChild(bg, -1);
 
     buttonLabel = CCLabelBMFont::create("Left", "bigFont.fnt");
     buttonLabel->setScale(0.375f);
@@ -319,7 +322,7 @@ bool MacroEditLayer::setup() {
     bg->setPosition({xPos + 91, yPos - 66});
     bg->setAnchorPoint({ 0.5, 0.5 });
     bg->setContentSize({ 140, 60 });
-    selectedInputMenu->addChild(bg);
+    selectedInputMenu->addChild(bg, -1);
 
     actionLabel = CCLabelBMFont::create("Hold", "bigFont.fnt");
     actionLabel->setScale(0.375f);
@@ -351,7 +354,7 @@ bool MacroEditLayer::setup() {
     bg->setPosition({xPos + 91, yPos - 97});
     bg->setAnchorPoint({ 0.5, 0.5 });
     bg->setContentSize({ 140, 60 });
-    selectedInputMenu->addChild(bg);
+    selectedInputMenu->addChild(bg, -1);
 
     playerLabel = CCLabelBMFont::create("One", "bigFont.fnt");
     playerLabel->setScale(0.375f);
@@ -388,6 +391,8 @@ bool MacroEditLayer::setup() {
 }
 
 void MacroEditLayer::loadPage(int page) {
+    const int maxPage = static_cast<int>(std::max<size_t>(1, (inputs.size() + 5) / 6));
+    page = std::clamp(page, 1, maxPage);
     currentPage = page;
 
     pageInput->setString(std::to_string(currentPage).c_str());
@@ -397,7 +402,7 @@ void MacroEditLayer::loadPage(int page) {
     
     pageMenu = CCMenu::create();
     pageMenu->setID("page-menu");
-    m_mainLayer->addChild(pageMenu);
+    m_mainLayer->addChild(pageMenu, 1);
 
     updatePageInputs(page);
 
@@ -514,15 +519,18 @@ InputText MacroEditLayer::getInputText(input input) {
     return ret;
 }
 
-void MacroEditLayer::textChanged(CCTextInputNode* input) {
+void MacroEditLayer::textChanged(TextInput* input) {
     if (!input || !editLayer) return;
 
     std::string text = input->getString();
 
-    if (text == "") return;
+    if (text.empty()) return;
+    int parsed = 0;
+    auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    if (ec != std::errc{} || end != text.data() + text.size() || parsed < 0) return;
 
-    if (input == editLayer->pageInput->getInputNode()) {
-        int page = std::stoi(text);
+    if (input == editLayer->pageInput) {
+        int page = parsed;
 
         if (page <= 0) return;
 
@@ -532,8 +540,8 @@ void MacroEditLayer::textChanged(CCTextInputNode* input) {
         return;
     }
 
-    if (input == editLayer->frameInput->getInputNode()) {
-        int frame = std::stoi(text);
+    if (input == editLayer->frameInput) {
+        int frame = parsed;
 
         editLayer->changeSelectedInputFrame(frame, false);
 
@@ -649,64 +657,26 @@ void MacroEditLayer::switchPage(CCObject* obj) {
 }
 
 void MacroEditLayer::switchFrame(CCObject* obj) {
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto input = inputs[selectedInputIndex];
     
     int sum = getSum(obj);
 
-    if (input.frame == 0 && sum == -1) return;
+    if ((input.frame == 0 && sum == -1) || (input.frame >= std::numeric_limits<int>::max() && sum > 0)) return;
 
     changeSelectedInputFrame(input.frame + sum);
 }
 
 void MacroEditLayer::changeSelectedInputFrame(int frame, bool isArrow) {
+    if (frame < 0 || selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto input = inputs[selectedInputIndex];
-
+    if (input.frame == frame) return;
     input.frame = frame;
-    
     inputs.erase(inputs.begin() + selectedInputIndex);
-    
-    size_t addedAt = 0;
-
-    for (size_t i = 0; i < inputs.size(); i++) {
-        int currentFrame = inputs[i].frame;
-        int nextFrame = i != inputs.size() - 1 ? inputs[i + 1].frame : -1;
-
-        if ((selectedInputIndex == 0 && input.frame < currentFrame) || frame <= inputs[0].frame) {
-            inputs.insert(inputs.begin(), input);
-
-            addedAt = 0;
-
-            break;
-        }
-
-        if (selectedInputIndex == inputs.size() && isArrow) {
-
-            addedAt = selectedInputIndex;
-            inputs.push_back(input);
-
-            auto secLast = inputs.size() - 2;
-
-            if (inputs[secLast].frame > input.frame) {
-                auto inputCopy = inputs[secLast];
-
-                inputs.erase(inputs.begin() + secLast);
-                inputs.push_back(inputCopy);
-
-                addedAt = selectedInputIndex - 1;
-            }
-
-            break;
-        }
-
-        if ((input.frame > currentFrame && input.frame <= nextFrame) || nextFrame == -1) {
-
-            inputs.insert(inputs.begin() + i + 1, input);
-            
-            addedAt = i + 1;
-
-            break;
-        }
-    }
+    auto position = std::upper_bound(inputs.begin(), inputs.end(), input.frame,
+        [](auto value, auto const& entry) { return value < entry.frame; });
+    size_t addedAt = static_cast<size_t>(position - inputs.begin());
+    inputs.insert(position, input);
 
     int co = addedAt / 6;
     int newPage = co + 1;
@@ -722,6 +692,7 @@ void MacroEditLayer::changeSelectedInputFrame(int frame, bool isArrow) {
 void MacroEditLayer::switchButton(CCObject* obj) {
     int sum = getSum(obj);
 
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto& input = inputs[selectedInputIndex];
     
     input.button += sum;
@@ -735,6 +706,7 @@ void MacroEditLayer::switchButton(CCObject* obj) {
 }
 
 void MacroEditLayer::switchAction(CCObject* obj) {
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto& input = inputs[selectedInputIndex];
 
     input.down = !input.down;
@@ -745,6 +717,7 @@ void MacroEditLayer::switchAction(CCObject* obj) {
 }
 
 void MacroEditLayer::switchPlayer(CCObject* obj) {
+    if (selectedInputIndex < 0 || static_cast<size_t>(selectedInputIndex) >= inputs.size()) return;
     auto& input = inputs[selectedInputIndex];
 
     input.player2 = !input.player2;

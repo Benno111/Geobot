@@ -1,4 +1,5 @@
 #include "record_layer.hpp"
+#include "scroll_ui.hpp"
 #include "macro_editor.hpp"
 #include "game_ui.hpp"
 #include "clickbot_layer.hpp"
@@ -7,6 +8,9 @@
 #include <Geode/modify/EditorPauseLayer.hpp>
 #include <Geode/modify/EndLevelLayer.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
+#ifdef GEODE_IS_WINDOWS
+#include <Geode/binding/KeybindingsLayer.hpp>
+#endif
 #include <Geode/utils/web.hpp>
 #include <array>
 #include <charconv>
@@ -17,7 +21,7 @@ namespace {
 constexpr cocos2d::CCSize kSettingsScrollSize { 210.f, 150.f };
 constexpr cocos2d::CCPoint kSettingsScrollPosition { 0.f, -72.f };
 constexpr float kSettingsCenterX = 105.f;
-constexpr float kSettingsScrollbarX = 214.f;
+
 
 bool parseU64Safe(std::string const& raw, unsigned long long& out) {
 	if (raw.empty()) return false;
@@ -72,7 +76,7 @@ const std::vector<SettingsCategory> kSettingsCategories {
             { "Lock Delta:", "lock_delta", InputType::None },
             { "Auto Stop Playing:", "auto_stop_playing", InputType::None },
             { "TPS Bypass:", "macro_tps_enabled", InputType::Tps, 0.4f },
-            { "Enable Clickbot:", "clickbot_enabled", InputType::Settings, 0.325f, menu_selector(ClickbotLayer::open)},
+            { "Enable Clickbot:", "clickbot_enabled", InputType::Settings, 0.325f, menu_selector(RecordLayer::openClickbotSettings)},
             { "Ignore inputs:", "macro_ignore_inputs", InputType::None },
             { "Macros Folder:", "macros_folder_btn", InputType::Action, 0.325f, menu_selector(RecordLayer::openMacrosFolder) },
             { "Hide playing label:", "macro_hide_playing_label", InputType::None },
@@ -289,15 +293,29 @@ CCMenu* findSettingsMenu(CCLayer* layer) {
     return nullptr;
 }
 
-void addgeobotPauseButton(cocos2d::CCLayer* layer) {
+void addgeobotPauseButton(cocos2d::CCLayer* layer, bool usePauseMenuLayout = false, bool editorStyle = false) {
     if (Global::isBuildExpired()) return;
 
 #ifdef GEODE_IS_WINDOWS
     if (!Mod::get()->getSettingValue<bool>("menu_show_button")) return;
 #endif
 
-    CCSprite* sprite = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
-    sprite->setScale(0.35f);
+    if (findNodeByIDRecursive(layer, "geobot-button"_spr)) return;
+
+    CCNode* sprite = nullptr;
+    if (editorStyle) {
+        auto* button = ButtonSprite::create("Geobot", "goldFont.fnt", "GJ_button_01.png", 0.8f);
+        if (button) {
+            button->setScale(0.65f);
+            sprite = button;
+        }
+    }
+    if (!sprite) {
+        auto* icon = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png");
+        if (!icon) return;
+        icon->setScale(0.35f);
+        sprite = icon;
+    }
 
     CCMenuItemSpriteExtra* btn = CCMenuItemSpriteExtra::create(
         sprite,
@@ -306,9 +324,20 @@ void addgeobotPauseButton(cocos2d::CCLayer* layer) {
     );
     btn->setID("geobot-button"_spr);
 
+    // Geometry Dash 2.2091 keeps pause controls inside PauseLayer::m_layer.
+    // Node IDs places the options button in this menu and owns its layout.
+    if (usePauseMenuLayout) {
+        if (auto* menu = typeinfo_cast<CCMenu*>(findNodeByIDRecursive(layer, "right-button-menu"))) {
+            menu->addChild(btn);
+            menu->updateLayout();
+            return;
+        }
+    }
+
     if (auto settingsBtn = findNodeByIDRecursive(layer, "settings-button")) {
         if (auto settingsMenu = typeinfo_cast<CCMenu*>(settingsBtn->getParent())) {
-            btn->setPosition(settingsBtn->getPosition() + ccp(-42.f, 0.f));
+            float spacing = editorStyle ? (settingsBtn->getScaledContentSize().width + btn->getScaledContentSize().width) / 2.f + 6.f : 42.f;
+            btn->setPosition(settingsBtn->getPosition() + ccp(-spacing, 0.f));
             settingsMenu->addChild(btn);
             return;
         }
@@ -318,7 +347,7 @@ void addgeobotPauseButton(cocos2d::CCLayer* layer) {
         if (CCArray* children = settingsMenu->getChildren()) {
             if (children->count() > 0) {
                 if (CCNode* first = static_cast<CCNode*>(children->objectAtIndex(0)))
-                    btn->setPosition(first->getPosition() + ccp(-42.f, 0.f));
+                    btn->setPosition(first->getPosition() + ccp(editorStyle ? -65.f : -42.f, 0.f));
             }
         }
 
@@ -368,7 +397,7 @@ void addAutoSafeModeEndscreenLabel(EndLevelLayer* layer) {
 class $modify(PauseLayer) {
     void customSetup() {
         PauseLayer::customSetup();
-        addgeobotPauseButton(this);
+        addgeobotPauseButton(m_layer ? m_layer : this, true);
         addRewardDisabledWatermark(this);
     }
 };
@@ -376,7 +405,7 @@ class $modify(PauseLayer) {
 class $modify(EditorPauseLayer) {
     void customSetup() {
         EditorPauseLayer::customSetup();
-        addgeobotPauseButton(this);
+        addgeobotPauseButton(this, false, true);
     }
 };
 
@@ -410,6 +439,10 @@ $execute{
   });
 };
 
+void RecordLayer::openClickbotSettings(CCObject*) {
+    if (auto* layer = ClickbotLayer::create()) layer->show();
+}
+
 void RecordLayer::openSaveMacro(CCObject*) {
     SaveMacroLayer::open();
 }
@@ -428,8 +461,7 @@ RecordLayer* RecordLayer::openMenu(bool instant) {
     PlayLayer* pl = PlayLayer::get();
     bool cursor = false;
 
-    CCArray* children = CCDirector::sharedDirector()->getRunningScene()->getChildren();
-    CCObject* child;
+    if (!CCDirector::sharedDirector()->getRunningScene()) return nullptr;
 
     if (g.layer)
         static_cast<RecordLayer*>(g.layer)->onClose(nullptr);
@@ -446,6 +478,10 @@ RecordLayer* RecordLayer::openMenu(bool instant) {
 #endif
 
     RecordLayer* layer = create();
+    if (!layer) {
+        if (cursor && pl) PlatformToolbox::hideCursor();
+        return nullptr;
+    }
     layer->cursorWasHidden = cursor;
     layer->m_noElasticity = instant;
     layer->show();
@@ -463,7 +499,7 @@ void RecordLayer::onClose(CCObject*) {
     if (cursorWasHidden && pl)
         PlatformToolbox::hideCursor();
 
-    Global::get().layer = nullptr;
+    if (Global::get().layer == this) Global::get().layer = nullptr;
 
     this->setKeypadEnabled(false);
     this->setTouchEnabled(false);
@@ -557,7 +593,7 @@ void RecordLayer::onEditMacro(CCObject*) {
 }
 
 void RecordLayer::macroInfo(CCObject*) {
-    MacroInfoLayer::create()->show();
+    if (auto* layer = MacroInfoLayer::create()) layer->show();
 }
 
 void RecordLayer::textChanged(CCTextInputNode* node) {
@@ -640,7 +676,7 @@ void RecordLayer::showKeybindsWarning() {
 void RecordLayer::openKeybinds(CCObject*) {
 #ifdef GEODE_IS_WINDOWS
 
-    MoreOptionsLayer::create()->onKeybindings(nullptr);
+    KeybindingsLayer::create(nullptr)->show();
     CCScene* scene = CCDirector::get()->getRunningScene();
 
     FLAlertLayer* layer = typeinfo_cast<FLAlertLayer*>(scene->getChildren()->lastObject());
@@ -690,13 +726,13 @@ void RecordLayer::openMacrosFolder(CCObject*) {
             if (btn2)
                 geode::openSettingsPopup(mod, false);
             else
-                file::openFolder(Global::getFolderSettingPath("macros_folder"));
+                file::openFolder(asp::fs::Path::fromStdPath(Global::getFolderSettingPath("macros_folder")));
         }
     );
 }
 
 void RecordLayer::openAutosavesFolder(CCObject*) {
-    file::openFolder(Global::getFolderSettingPath("autosaves_folder"));
+    file::openFolder(asp::fs::Path::fromStdPath(Global::getFolderSettingPath("autosaves_folder")));
 }
 
 RecordLayer* RecordLayer::create() {
@@ -717,10 +753,10 @@ bool RecordLayer::setup() {
     Utils::setBackgroundColor(m_bgSprite);
     
     adjustForLoadingScreen(false);
-    m_closeBtn->getNormalImage()->setScale(0.575f);
+    m_closeBtn->getDisplayNode()->setScale(0.575f);
 
     menu = CCMenu::create();
-    m_mainLayer->addChild(menu);
+    m_mainLayer->addChild(menu, 1);
 
     warningSprite = CCSprite::createWithSpriteFrameName("geode.loader/info-alert.png");
     warningSprite->setScale(0.675f);
@@ -780,7 +816,7 @@ bool RecordLayer::setup() {
     bg->setPosition(ccp(-212, 121));
     bg->setAnchorPoint({ 0, 1 });
     bg->setContentSize({ 275, 151 });
-    menu->addChild(bg);
+    menu->addChild(bg, -1);
 
     bg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
     bg->setScale(0.7f);
@@ -832,8 +868,8 @@ bool RecordLayer::setup() {
         settingsBg->setOpacity(90);
         settingsBg->setPosition({ -20.f, -85.f });
         settingsBg->setAnchorPoint({ 0.f, 0.f });
-        settingsBg->setContentSize({ 52.f, 181.f });
-        menu->addChild(settingsBg);
+        settingsBg->setContentSize({ 52.f / 0.7f, 181.f / 0.7f });
+        menu->addChild(settingsBg, -1);
 
         settingsBg = CCScale9Sprite::create(WINDOW_BG, { 0, 0, 80, 80 });
         settingsBg->setScale(0.7f);
@@ -841,29 +877,31 @@ bool RecordLayer::setup() {
         settingsBg->setOpacity(90);
         settingsBg->setPosition({ 38.f, -85.f });
         settingsBg->setAnchorPoint({ 0.f, 0.f });
-        settingsBg->setContentSize({ 243.f, 181.f });
-        menu->addChild(settingsBg);
+        settingsBg->setContentSize({ 179.f / 0.7f, 181.f / 0.7f });
+        menu->addChild(settingsBg, -1);
     }
 
     settingsSectionLabel = CCLabelBMFont::create("", "goldFont.fnt");
-    settingsSectionLabel->setPosition(macroMenuRewrite ? CCPoint { 159.5f, 95.f } : CCPoint { kSettingsCenterX, 92.f });
+    settingsSectionLabel->setPosition(macroMenuRewrite ? CCPoint { 122.5f, 95.f } : CCPoint { kSettingsCenterX, 92.f });
     settingsSectionLabel->setScale(0.42f);
     menu->addChild(settingsSectionLabel);
 
-    settingsScroll = geode::ScrollLayer::create(macroMenuRewrite ? cocos2d::CCSize { 243.f, 150.f } : kSettingsScrollSize);
-    settingsScroll->setPosition(macroMenuRewrite ? CCPoint { 38.f, -72.f } : kSettingsScrollPosition);
+    settingsScroll = geode::ScrollLayer::create(macroMenuRewrite ? cocos2d::CCSize { 169.f, 150.f } : kSettingsScrollSize);
+    settingsScroll->setPosition((macroMenuRewrite ? CCPoint { 38.f, -72.f } : kSettingsScrollPosition) + CCPoint { settingsScroll->getContentSize().width / 2.f, settingsScroll->getContentSize().height / 2.f });
     settingsScroll->setTouchEnabled(true);
     settingsScroll->enableScrollWheel(true);
     menu->addChild(settingsScroll);
 
     settingsScrollbar = geode::Scrollbar::create(settingsScroll);
-    settingsScrollbar->setPosition(macroMenuRewrite ? CCPoint { 274.f, 0.f } : CCPoint { kSettingsScrollbarX, 0.f });
-    menu->addChild(settingsScrollbar);
+    if (settingsScrollbar) {
+        menu->addChild(settingsScrollbar, 2);
+        geobot::scrollui::align(settingsScroll, settingsScrollbar);
+    }
 
     settingsCategoryButtons.clear();
     if (macroMenuRewrite) {
-        constexpr float categoryTopY = 56.f;
-        constexpr float categoryBottomY = 12.f;
+        constexpr float categoryTopY = 65.f;
+        constexpr float categoryBottomY = -65.f;
         constexpr float categoryWidth = 44.f;
         constexpr float categoryHeight = 38.f;
         size_t categoryCount = kSettingsCategories.size();
@@ -1147,7 +1185,7 @@ void RecordLayer::loadSetting(RecordSetting sett, float yPos, CCMenu* targetMenu
         tpsBg->setOpacity(75);
         tpsBg->setAnchorPoint({ 0, 1 });
         tpsBg->setContentSize({ 88, 55 });
-        tpsBg->setZOrder(29);
+        tpsBg->setZOrder(-1);
         nodes.push_back(static_cast<CCNode*>(tpsBg));
         targetMenu->addChild(tpsBg);
 
@@ -1181,7 +1219,7 @@ void RecordLayer::loadSetting(RecordSetting sett, float yPos, CCMenu* targetMenu
         bg->setOpacity(75);
         bg->setAnchorPoint({ 0, 1 });
         bg->setContentSize({ 88, 55 });
-        bg->setZOrder(29);
+        bg->setZOrder(-1);
         nodes.push_back(static_cast<CCNode*>(bg));
         targetMenu->addChild(bg);
 
@@ -1211,7 +1249,7 @@ void RecordLayer::loadSetting(RecordSetting sett, float yPos, CCMenu* targetMenu
         bg->setOpacity(75);
         bg->setAnchorPoint({ 0, 1 });
         bg->setContentSize({ 88, 55 });
-        bg->setZOrder(29);
+        bg->setZOrder(-1);
         nodes.push_back(static_cast<CCNode*>(bg));
         targetMenu->addChild(bg);
 
@@ -1294,10 +1332,6 @@ void RecordLayer::loadSettingsList() {
     float viewWidth = settingsScroll->getContentSize().width;
     float viewHeight = settingsScroll->getContentSize().height;
     float contentHeight = std::max(viewHeight, topPadding + bottomPadding + settingCount * rowSpacing);
-    bool canScroll = contentHeight > viewHeight + 1.f;
-
-    if (settingsScrollbar)
-        settingsScrollbar->setVisible(canScroll);
 
     if (settingsSectionLabel) {
         settingsSectionLabel->setString(category.title.c_str());
@@ -1324,6 +1358,7 @@ void RecordLayer::loadSettingsList() {
     }
 
     settingsScroll->scrollToTop();
+    geobot::scrollui::refresh(settingsScroll, settingsScrollbar);
     updateTPS();
 }
 

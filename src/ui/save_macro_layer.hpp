@@ -23,7 +23,8 @@ private:
         m_title->setPosition(m_title->getPosition() + offset);
 
         CCMenu* menu = CCMenu::create();
-        m_mainLayer->addChild(menu);
+        menu->setPosition(CCDirector::sharedDirector()->getWinSize() / 2.f);
+        m_mainLayer->addChild(menu, 1);
 
         authorInput = TextInput::create(104, "Author", "chatFont.fnt");
         authorInput->setPosition({ 61, 42 });
@@ -79,11 +80,12 @@ public:
         std::filesystem::path path = Global::getFolderSettingPath("macros_folder");
 
         if (!std::filesystem::exists(path)) {
-            if (!utils::file::createDirectoryAll(path).isOk())
+            if (!utils::file::createDirectoryAll(asp::fs::Path::fromStdPath(path)).isOk())
                 return FLAlertLayer::create("Error", ("There was an error getting the folder \"" + path.string() + "\". ID: 10").c_str(), "Ok")->show();
         }
 
         SaveMacroLayer* layerReal = create();
+        if (!layerReal) return;
         layerReal->m_noElasticity = true;
         layerReal->show();
     }

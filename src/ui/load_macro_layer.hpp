@@ -9,6 +9,8 @@
 #include <string>
 #include <ctime>
 
+struct MacroIndexSnapshot;
+
 struct MacroListEntry {
         std::filesystem::path path;
         std::string name;
@@ -54,7 +56,7 @@ public:
         }
 };
 
-class LoadMacroLayer : public xdb::Popup<geode::Popup*, geode::Popup*, bool>, public TextInputDelegate {
+class LoadMacroLayer : public xdb::Popup<geode::Popup*, geode::Popup*, bool> {
 public:
 
 	geode::Popup* menuLayer = nullptr;
@@ -95,6 +97,7 @@ public:
         std::shared_ptr<std::atomic_bool> listLoadCancel;
         std::mutex listLoadMutex;
         std::vector<MacroListEntry> pendingMacroEntries;
+        void requestSearch(float dt = 0.f);
         std::vector<MacroListEntry> loadedMacroEntries;
 
 	static LoadMacroLayer* create(geode::Popup* layer, geode::Popup* layer2, bool autosaves);
@@ -104,10 +107,10 @@ public:
 	static void open(geode::Popup* layer, geode::Popup* layer2, bool autosaves = false);
 
 	void openFolder(CCObject*) {
-		file::openFolder(Global::getFolderSettingPath(isAutosaves ? "autosaves_folder" : "macros_folder"));
+		file::openFolder(asp::fs::Path::fromStdPath(Global::getFolderSettingPath(isAutosaves ? "autosaves_folder" : "macros_folder")));
 	}
 
-	void textChanged(CCTextInputNode* p) override;
+	void textChanged(TextInput* p);
 
 	void clearSearch(CCObject*);
 

@@ -1,10 +1,11 @@
 #include "includes.hpp"
 
 #include "ui/game_ui.hpp"
+#include "ui/macro_index_service.hpp"
 #include "ui/record_layer.hpp"
 #include "practice_fixes/practice_fixes.hpp"
 
-#include <Geode/binding/LevelEditorLayer.hpp>
+#include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/AppDelegate.hpp>
 #include <Geode/modify/GameStatsManager.hpp>
 #include <Geode/modify/GJGameLevel.hpp>
@@ -136,13 +137,36 @@ void clearMovementStateForRespawnWindow(GJBaseGameLayer* layer) {
 }
 }
 
+class $modify(GeobotEditorPlaytest, LevelEditorLayer) {
+    void onPlaytest() {
+        auto& g = Global::get();
+        const bool playing = g.state == state::playing;
+        if (playing) {
+            Macro::resetVariables();
+            Macro::preparePlayback();
+            g.previousFrame = 0;
+            g.respawnFrame = -1;
+            g.leftOver = 0.f;
+            g.restart = false;
+            g.restartLater = false;
+            g.firstAttempt = false;
+            g.clearMovementUntilFrame = -1;
+            for (int i = 0; i < 6; ++i) {
+                g.heldButtons[i] = false;
+                g.wasHolding[i] = false;
+            }
+        }
+        LevelEditorLayer::onPlaytest();
+    }
+};
+
 class $modify(PlayLayer) {
     struct Fields {
         int delayedLevelRestart = -1;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects))
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects))
             return false;
 
         auto& g = Global::get();
@@ -158,6 +182,8 @@ class $modify(PlayLayer) {
         }
 
         Global::updateKeybinds();
+        geobot::macroindex::warm(Global::getFolderSettingPath("macros_folder"));
+        geobot::macroindex::warm(Global::getFolderSettingPath("autosaves_folder"));
 
         auto now = std::chrono::system_clock::now();
         g.currentSession = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
@@ -290,47 +316,63 @@ class $modify(GJGameLevel) {
     }
 };
 
+// Some reward methods have no iOS binding address. Keep the supported hooks
+// below and PlayLayer test mode / GJGameLevel progress blocking on iOS.
 class $modify(GameStatsManager) {
-    void awardCurrencyForLevel(GJGameLevel* level) {
-        if (!shouldBlockRewards())
-            GameStatsManager::awardCurrencyForLevel(level);
+#ifndef GEODE_IS_IOS
+    int awardCurrencyForLevel(GJGameLevel* level) {
+        if (shouldBlockRewards())
+            return 0;
+        return GameStatsManager::awardCurrencyForLevel(level);
     }
+#endif
 
-    void awardDiamondsForLevel(GJGameLevel* level) {
-        if (!shouldBlockRewards())
-            GameStatsManager::awardDiamondsForLevel(level);
+#ifndef GEODE_IS_IOS
+    int awardDiamondsForLevel(GJGameLevel* level) {
+        if (shouldBlockRewards())
+            return 0;
+        return GameStatsManager::awardDiamondsForLevel(level);
     }
+#endif
 
+#ifndef GEODE_IS_IOS
     bool awardSecretKey() {
         if (shouldBlockRewards())
             return false;
         return GameStatsManager::awardSecretKey();
     }
+#endif
 
     void completedLevel(GJGameLevel* level) {
         if (!shouldBlockRewards())
             GameStatsManager::completedLevel(level);
     }
 
+#ifndef GEODE_IS_IOS
     void completedStarLevel(GJGameLevel* level) {
         if (!shouldBlockRewards())
             GameStatsManager::completedStarLevel(level);
     }
+#endif
 
+#ifndef GEODE_IS_IOS
     void markLevelAsCompletedAndClaimed(GJGameLevel* level) {
         if (!shouldBlockRewards())
             GameStatsManager::markLevelAsCompletedAndClaimed(level);
     }
+#endif
 
     void completedMapPack(GJMapPack* pack) {
         if (!shouldBlockRewards())
             GameStatsManager::completedMapPack(pack);
     }
 
+#ifndef GEODE_IS_IOS
     void completedDemonLevel(GJGameLevel* level) {
         if (!shouldBlockRewards())
             GameStatsManager::completedDemonLevel(level);
     }
+#endif
 
     GJRewardItem* completedDailyLevel(GJGameLevel* level) {
         if (shouldBlockRewards())
@@ -338,15 +380,19 @@ class $modify(GameStatsManager) {
         return GameStatsManager::completedDailyLevel(level);
     }
 
+#ifndef GEODE_IS_IOS
     void checkCoinAchievement(GJGameLevel* level) {
         if (!shouldBlockRewards())
             GameStatsManager::checkCoinAchievement(level);
     }
+#endif
 
+#ifndef GEODE_IS_IOS
     void checkAchievement(char const* key) {
         if (!shouldBlockRewards())
             GameStatsManager::checkAchievement(key);
     }
+#endif
 
     void incrementChallenge(GJChallengeType type, int amount) {
         if (!shouldBlockRewards())
@@ -358,10 +404,12 @@ class $modify(GameStatsManager) {
             GameStatsManager::storeUserCoin(key);
     }
 
+#ifndef GEODE_IS_IOS
     void storeSecretCoin(char const* key) {
         if (!shouldBlockRewards())
             GameStatsManager::storeSecretCoin(key);
     }
+#endif
 
     void incrementStat(char const* key, int amount) {
         if (!shouldBlockRewards())

@@ -11,7 +11,7 @@ struct InputText {
     std::string action;
 };
 
-class MacroEditLayer : public xdb::Popup<>, public TextInputDelegate {
+class MacroEditLayer : public xdb::Popup<> {
 
 private:
     
@@ -23,7 +23,7 @@ private:
         onClose(nullptr);
     }
 
-    void textChanged(CCTextInputNode* input) override;
+    void textChanged(TextInput* input);
 
     ~MacroEditLayer() override;
     
@@ -119,6 +119,7 @@ public:
 
     static void open(bool instant = false) {
         MacroEditLayer* layer = create();
+        if (!layer) return;
         layer->m_noElasticity = instant;
         layer->show();
     }

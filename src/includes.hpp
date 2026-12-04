@@ -28,6 +28,7 @@
 #include <vector>
 #include <utility>
 #include <filesystem>
+#include <asp/fs/std.hpp>
 #include <deque>
 #include <limits>
 #include <charconv>
@@ -56,7 +57,7 @@ inline void detachActiveInputsRecursive(CCNode* root) {
         detachInputNodeSafe(input);
 
     if (auto* input = typeinfo_cast<TextInput*>(root))
-        detachInputNodeSafe(input->getInputNode());
+        input->unfocus();
 
     if (CCArray* children = root->getChildren()) {
         for (int i = 0; i < children->count(); ++i) {
@@ -100,8 +101,6 @@ public:
     }
 };
 }
-
-const int seedAddr = 0x6a4e20;
 
 const int indexButton[6] = { 1, 2, 3, 1, 2, 3 };
 

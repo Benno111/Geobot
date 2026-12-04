@@ -93,12 +93,17 @@ public:
     std::vector<CCLabelBMFont*> labels;
 
     void open(CCObject*) {
-        ClickbotLayer::create()->show();
+        if (auto* layer = ClickbotLayer::create()) layer->show();
     }
 
     void openClickSettings(CCObject* obj) {
         std::string id = static_cast<CCMenuItemSpriteExtra*>(obj)->getID();
-        ClickSettingsLayer::create(id, static_cast<geode::Popup*>(this))->show();
+        if (auto* layer = ClickSettingsLayer::create(id, static_cast<geode::Popup*>(this))) layer->show();
+    }
+
+    void toggleClickSetting(CCObject* obj) {
+        auto* toggle = static_cast<CCMenuItemToggler*>(obj);
+        Mod::get()->setSavedValue(std::string(toggle->getID()), !toggle->isToggled());
     }
 
     void updateLabels();
