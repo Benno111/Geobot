@@ -2,6 +2,7 @@
 
 #include "includes.hpp"
 #include "gdr/gdr.hpp"
+#include <memory>
 #include "utils/utils.hpp"
 
 using namespace geode::prelude;
@@ -44,6 +45,8 @@ public:
     bool canChangeFPS = true;
     uintptr_t seed = 0;
     bool geobotMacro = true;
+    // Shared immutable original document; ordinary GDR macros leave this null.
+    std::shared_ptr<nlohmann::json const> pathDocument;
 
     static void recordAction(int frame, int button, bool player2, bool hold);
 

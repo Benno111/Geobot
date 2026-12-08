@@ -1,5 +1,6 @@
 #include "ui/macro_index_service.hpp"
 #include "includes.hpp"
+#include "pathfinding/document.hpp"
 #include "ui/record_layer.hpp"
 #include "ui/game_ui.hpp"
 
@@ -180,7 +181,8 @@ int Macro::save(std::string author, std::string desc, std::string path, bool jso
 
     if (g.macro.inputs.empty()) return 31;
 
-    std::string extension = json ? ".gdr.json" : ".gdr";
+    const bool isPath = static_cast<bool>(g.macro.pathDocument);
+    std::string extension = isPath ? ".gbpath" : (json ? ".gdr.json" : ".gdr");
 
     int iterations = 0;
 
@@ -222,7 +224,15 @@ int Macro::save(std::string author, std::string desc, std::string path, bool jso
 
     std::vector<gdr::FrameFix> frameFixes = g.macro.frameFixes;
 
-    auto data = g.macro.exportData(json);
+    std::vector<uint8_t> data;
+    if (isPath) {
+        auto replay = nlohmann::json::parse(g.macro.exportData(true));
+        auto root = geobot::pathfinding::withUpdatedReplay(*g.macro.pathDocument, std::move(replay));
+        auto encoded = root.dump(2);
+        data.assign(encoded.begin(), encoded.end());
+    } else {
+        data = g.macro.exportData(json);
+    }
 
     f.write(reinterpret_cast<const char*>(data.data()), data.size());
 

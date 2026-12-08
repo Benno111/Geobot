@@ -29,6 +29,8 @@ inline Macro importFile(std::vector<uint8_t> const& bytes) {
     // Pathfinding files contain native actions only, never position-fix data.
     root["macro"].erase("frameFixes");
     auto replay = root["macro"].dump();
-    return Macro::importData(std::vector<uint8_t>(replay.begin(), replay.end()), true, true);
+    auto macro = Macro::importData(std::vector<uint8_t>(replay.begin(), replay.end()), true, true);
+    macro.pathDocument = std::make_shared<nlohmann::json const>(std::move(root));
+    return macro;
 }
 }

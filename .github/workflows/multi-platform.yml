@@ -59,6 +59,10 @@ jobs:
         if: matrix.config.target == 'Android64'
         run: c++ -std=c++17 -Wall -Wextra -Werror tests/pathfinding_planner.cpp -o /tmp/geobot-pathfinder-test && /tmp/geobot-pathfinder-test
 
+      - name: Test GBPATH metadata round-trip
+        if: matrix.config.target == 'Android64'
+        run: c++ -std=c++17 -Wall -Wextra tests/pathfinding_format.cpp -o /tmp/geobot-pathformat-test && /tmp/geobot-pathformat-test
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:

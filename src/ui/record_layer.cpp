@@ -521,6 +521,8 @@ void RecordLayer::toggleRecording(CCObject*) {
     g.state = g.state == state::recording ? state::none : state::recording;
 
     if (g.state == state::recording) {
+        // Manual recording is not a measured pathfinder session.
+        g.macro.pathDocument.reset();
         g.botUsedInLevelSession = PlayLayer::get() != nullptr;
         g.currentAction = 0;
         g.currentFrameFix = 0;

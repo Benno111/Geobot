@@ -61,7 +61,9 @@ private:
         jsonToggle->setScale(0.575);
         menu->addChild(jsonToggle);
 
-        lbl = CCLabelBMFont::create("JSON", "bigFont.fnt");
+        const bool pathMacro = static_cast<bool>(Global::get().macro.pathDocument);
+        if (pathMacro) jsonToggle->setVisible(false);
+        lbl = CCLabelBMFont::create(pathMacro ? "GBPATH" : "JSON", "bigFont.fnt");
         lbl->setPosition({ -97, -77.5 });
         lbl->setScale(0.375);
         menu->addChild(lbl);
