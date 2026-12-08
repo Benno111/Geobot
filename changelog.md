@@ -1,5 +1,6 @@
 # Geobot Changelog
 # 2.1.1
+* Switch the current development package to `benno111.geobot.dev` and restore its disclosed 30-day expiration lock and notice. Stable package IDs remain exempt.
 * Fix Android and iOS search keyboards remaining open when loading or selecting macros, including Select All and replacement confirmation.
 * Synchronize the CMake project version with the mod manifest.
 

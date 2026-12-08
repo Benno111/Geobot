@@ -47,6 +47,10 @@ jobs:
         if: matrix.config.target == 'Android64'
         run: node tests/macro_keyboard_dismissal.cjs
 
+      - name: Test development expiration boundary
+        if: matrix.config.target == 'Android64'
+        run: c++ -std=c++17 -Wall -Wextra -Werror tests/build_expiry.cpp -o /tmp/geobot-build-expiry-test && /tmp/geobot-build-expiry-test
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
@@ -97,6 +101,9 @@ jobs:
               if platform in gd:
                   print(f"- {platform}: Geometry Dash {gd[platform]}")
           print()
+          print(f"Package ID: {mod.get('id', 'unknown')}")
+          if mod.get('id') == 'benno111.geobot.dev':
+              print('Development package: expires 30 days after build date.')
           print(f"Geode: {mod.get('geode', 'unknown')}")
           print(f"Commit: {__import__('os').environ.get('GITHUB_SHA', '')}")
           PY

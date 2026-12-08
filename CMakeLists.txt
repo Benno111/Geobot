@@ -243,6 +243,13 @@ if (TARGET GeodeBindings)
     endif()
 endif()
 
+# Only the separately identified development package gets the expiry lock.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" _geobot_manifest)
+string(JSON _geobot_mod_id GET "${_geobot_manifest}" id)
+if (_geobot_mod_id STREQUAL "benno111.geobot.dev")
+    target_compile_definitions(${PROJECT_NAME} PRIVATE GEOBOT_DEVELOPMENT_BUILD=1)
+endif()
+
 setup_geode_mod(${PROJECT_NAME})
 
 if (geobot_FAST_BUILD AND TARGET ${PROJECT_NAME})

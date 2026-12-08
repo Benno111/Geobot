@@ -1,6 +1,9 @@
 # geobot
 <cl>geobot</c> is a focused macro and click bot designed to be easy to use, mainly for <cg>showcases</c>.
 
+# Development builds
+The development package is identified as `benno111.geobot.dev`. It expires 30 days after its build date, shows an expiry notice, and blocks Geobot recording and playback on launch after expiry. Geometry Dash itself is not closed and saved macros are not deleted. Disable the stable Geobot package before enabling the development build to avoid overlapping hooks.
+
 # Features
 * Macro recording and playback.
 * Macro save/load system.

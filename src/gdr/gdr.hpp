@@ -14,8 +14,12 @@ cocos2d::CCPoint dataFromString(std::string dataString);
 
 std::vector<std::string> splitByChar(std::string str, char splitChar);
 
-const std::string geobotVersion = "2.0.0";
+const std::string geobotVersion = "2.1.1";
+#ifdef GEOBOT_DEVELOPMENT_BUILD
+constexpr bool geobotDisableBuildExpiryLock = false;
+#else
 constexpr bool geobotDisableBuildExpiryLock = true;
+#endif
 
 namespace gdr {
 

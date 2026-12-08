@@ -1,5 +1,6 @@
 #include "ui/record_layer.hpp"
 #include "ui/game_ui.hpp"
+#include "build_expiry.hpp"
 
 #include <Geode/modify/CCTextInputNode.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
@@ -67,12 +68,8 @@ std::time_t getBuildTimestamp() {
 bool hasBuildExpiredBy30Days() {
   if (geobotDisableBuildExpiryLock) return false;
 
-  std::time_t build = getBuildTimestamp();
-  if (build == static_cast<std::time_t>(-1)) return false;
-
-  constexpr std::time_t kThirtyDays = static_cast<std::time_t>(30 * 24 * 60 * 60);
-  std::time_t expiry = build + kThirtyDays;
-  return std::time(nullptr) > expiry;
+  return geobot::developmentBuildExpired(
+      !geobotDisableBuildExpiryLock, getBuildTimestamp(), std::time(nullptr));
 }
 
 
@@ -225,17 +222,13 @@ void Global::showBuildExpiredNotice() {
   if (g.buildExpiryNoticeShown) return;
   g.buildExpiryNoticeShown = true;
 
-  //Loader::get()->queueInMainThread([] {
-    //  disabled for the 30-day build expiry.
-    //
-    //
-    //
-    //FLAlertLayer::create(
-    //  "geobot",
-    //  "This build has expired (30-day limit). Please install a newer build.",
-    //  "OK"
-    //)->show();
-  //});
+  Loader::get()->queueInMainThread([] {
+    FLAlertLayer::create(
+      "Geobot Development",
+      "This development build has expired (30-day limit). Please install a newer build. Geometry Dash and your saved macros are unaffected.",
+      "OK"
+    )->show();
+  });
 }
 
 float Global::getTPS() {
