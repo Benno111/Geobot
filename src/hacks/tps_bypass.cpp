@@ -1,4 +1,5 @@
 #include "../includes.hpp"
+#include "speed_timing.hpp"
 #include <Geode/modify/GJBaseGameLayer.hpp>
 
 namespace {
@@ -20,7 +21,12 @@ class $modify(GJBaseGameLayer) {
         bool shouldBypass = (g.tpsEnabled && Global::getTPS() != 240.f) ||
                             (g.lockDelta && g.state != state::none);
 
-        if (!shouldBypass) {
+        // In 2.2091 the native Speed Changes control is folded into
+        // applyTimeWarp/processCommands. Let one native update consume the
+        // entire scheduler delta rather than applying the warp once for
+        // each synthetic update or carrying old fixed-step debt.
+        const bool nativeSpeed = geobot::timing::nativeSpeedActive(m_unk3380);
+        if (nativeSpeed || !shouldBypass) {
             g.leftOver = 0.0;
             return GJBaseGameLayer::update(dt);
         }
@@ -33,7 +39,8 @@ class $modify(GJBaseGameLayer) {
         if (!pl || pl != typeinfo_cast<PlayLayer*>(this))
             return GJBaseGameLayer::update(dt);
         
-        const double newDt = 1.0 / static_cast<double>(Global::getTPS());
+        const double ratio = geobot::timing::nativeDeltaRatio(Global::getTPS());
+        const double newDt = 1.0 / (240.0 * ratio);
 
         double realDt = static_cast<double>(dt) + g.leftOver;
         double maxFrameDt = newDt * static_cast<double>(kMaxCatchupStepsPerFrame);
@@ -80,30 +87,18 @@ class $modify(GJBaseGameLayer) {
         if (!pl || pl != typeinfo_cast<PlayLayer*>(this))
             return GJBaseGameLayer::getModifiedDelta(dt);
 
-        double dVar1;
-        float fVar2;
-        float fVar3;
-        double dVar4;
+        // Keep the 2.2091 native delta implementation (resume countdown,
+        // Speed Changes and time-warp handling). For custom TPS, convert
+        // the delta and its fractional remainder into native 240-TPS units,
+        // then convert both back. Do not apply a speed multiplier again.
+        const double ratio = geobot::timing::nativeDeltaRatio(Global::getTPS());
+        if (ratio == 1.0)
+            return GJBaseGameLayer::getModifiedDelta(dt);
 
-        float newDt = 1.f / Global::getTPS();
-        
-        if (0 < m_resumeTimer) {
-            // cocos2d::CCDirector::sharedDirector();
-            m_resumeTimer--;
-            dt = 0.0;
-        }
-
-        fVar2 = 1.0;
-        if (m_gameState.m_timeWarp <= 1.0) {
-            fVar2 = m_gameState.m_timeWarp;
-        }
-
-        dVar1 = dt + m_extraDelta;
-        fVar3 = std::round(dVar1 / (fVar2 * newDt));
-        dVar4 = fVar3 * fVar2 * newDt;
-        m_extraDelta = dVar1 - dVar4;
-
-        return dVar4;
+        m_extraDelta *= ratio;
+        const double result = GJBaseGameLayer::getModifiedDelta(static_cast<float>(dt * ratio));
+        m_extraDelta /= ratio;
+        return result / ratio;
     }
 
 };

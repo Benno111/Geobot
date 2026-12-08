@@ -51,6 +51,10 @@ jobs:
         if: matrix.config.target == 'Android64'
         run: c++ -std=c++17 -Wall -Wextra -Werror tests/build_expiry.cpp -o /tmp/geobot-build-expiry-test && /tmp/geobot-build-expiry-test
 
+      - name: Test native speed timing compatibility
+        if: matrix.config.target == 'Android64'
+        run: c++ -std=c++17 -Wall -Wextra -Werror tests/speed_timing.cpp -o /tmp/geobot-speed-timing-test && /tmp/geobot-speed-timing-test
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
