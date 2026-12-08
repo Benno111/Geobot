@@ -128,7 +128,7 @@ namespace gdr {
 		Replay(std::string const& botName, std::string const& botVersion)
 			: botInfo(botName, botVersion) {}
 
-		static Self importData(std::vector<uint8_t> const& data, bool importInputs = true) {
+		static Self importData(std::vector<uint8_t> const& data, bool importInputs = true, bool exactFrames = false) {
 			Self replay;
 			json replayJson;
 
@@ -188,6 +188,7 @@ namespace gdr {
 				}
 			}
 
+			if (exactFrames) offset = 0;
 			replay.parseExtension(replayJson.get<json::object_t>());
 
 			if (!importInputs)

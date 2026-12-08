@@ -1,5 +1,6 @@
 # Geobot Changelog
 # 2.1.1
+* Add experimental practice/editor cube pathfinding and separate versioned .gbpath files with route samples and measured jump response. Add loading support and planner regression tests.
 * Preserve Geometry Dash 2.2091 native Speed Changes timing; avoid repeated synthetic updates while native speed is active and delegate delta calculation to the game.
 * Switch the current development package to `benno111.geobot.dev` and restore its disclosed 30-day expiration lock and notice. Stable package IDs remain exempt.
 * Fix Android and iOS search keyboards remaining open when loading or selecting macros, including Select All and replacement confirmation.

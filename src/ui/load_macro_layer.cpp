@@ -1,4 +1,5 @@
 #include "load_macro_layer.hpp"
+#include "../pathfinding/format.hpp"
 #include "scroll_ui.hpp"
 #include "macro_search_index.hpp"
 #include "macro_index_service.hpp"
@@ -63,7 +64,7 @@ namespace {
 
 	bool isMacroFile(std::filesystem::path const& path) {
 		auto ext = path.extension();
-		return ext == ".gdr" || ext == ".xd" || ext == ".json";
+		return ext == ".gdr" || ext == ".xd" || ext == ".json" || ext == ".gbpath";
 	}
 
 	std::string macroDisplayName(std::filesystem::path const& path) {
@@ -1060,6 +1061,10 @@ void MacroCell::handleLoad() {
 		}
 		f.seekg(0, std::ios::beg);
 
+        if (path.extension() == ".gbpath" && end > 32 * 1024 * 1024) {
+            if (!isMerge) FLAlertLayer::create("Error", "GBPATH file exceeds size limit.", "OK")->show();
+            return;
+        }
 		size_t fileSize = static_cast<size_t>(end);
 		std::vector<std::uint8_t> macroData(fileSize);
 
@@ -1073,6 +1078,9 @@ void MacroCell::handleLoad() {
 		f.close();
 
 		try {
+            if (path.extension() == ".gbpath") {
+                newMacro = geobot::pathfinding::importFile(macroData);
+            } else {
 #ifdef GEODE_IS_WINDOWS
 			if (!importMacroWithSEH(newMacro, macroData)) {
 				if (!isMerge)
@@ -1082,6 +1090,7 @@ void MacroCell::handleLoad() {
 #else
 			newMacro = Macro::importData(macroData);
 #endif
+            }
 		}
 		catch (...) {
 			if (!isMerge)

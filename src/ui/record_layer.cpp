@@ -74,6 +74,7 @@ const std::vector<SettingsCategory> kSettingsCategories {
             { "Frame Offset:", "frame_offset", InputType::FrameOffset, 0.4f },
             { "Frame Fix Limit:", "frame_fixes_limit", InputType::FrameFixesLimit, 0.4f },
             { "Lock Delta:", "lock_delta", InputType::None },
+            { "Pathfinding (experimental):", "pathfinding_enabled", InputType::None },
             { "Auto Stop Playing:", "auto_stop_playing", InputType::None },
             { "TPS Bypass:", "macro_tps_enabled", InputType::Tps, 0.4f },
             { "Enable Clickbot:", "clickbot_enabled", InputType::Settings, 0.325f, menu_selector(RecordLayer::openClickbotSettings)},

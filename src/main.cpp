@@ -1,4 +1,5 @@
 #include "includes.hpp"
+#include "pathfinding/runtime.hpp"
 
 #include "ui/game_ui.hpp"
 #include "ui/macro_index_service.hpp"
@@ -195,6 +196,8 @@ class $modify(PlayLayer) {
     }
 
     void onExit() {
+        geobot::pathfinding::finish(this, "level_exit");
+        geobot::pathfinding::resetAttempt();
         PlayLayer::onExit();
         Global::get().botUsedInLevelSession = false;
     }
@@ -205,6 +208,7 @@ class $modify(PlayLayer) {
     }
 
     void levelComplete() {
+        geobot::pathfinding::finish(this, "completed");
         auto& g = Global::get();
         if (shouldBlockRewards())
             m_isTestMode = true;
@@ -223,6 +227,8 @@ class $modify(PlayLayer) {
     }
 
     void resetLevel() {
+        geobot::pathfinding::finish(this, m_player1 && m_player1->m_isDead ? "death" : "restart");
+        geobot::pathfinding::resetAttempt();
         PlayLayer::resetLevel();
 
         auto& g = Global::get();
@@ -477,6 +483,8 @@ class $modify(BGLHook, GJBaseGameLayer) {
         if (pl && frame <= g.clearMovementUntilFrame)
             clearMovementStateForRespawnWindow(this);
 
+
+        if (pl) geobot::pathfinding::step(pl);
 
         if (g.state == state::none)
             return;

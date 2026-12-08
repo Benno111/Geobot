@@ -55,6 +55,10 @@ jobs:
         if: matrix.config.target == 'Android64'
         run: c++ -std=c++17 -Wall -Wextra -Werror tests/speed_timing.cpp -o /tmp/geobot-speed-timing-test && /tmp/geobot-speed-timing-test
 
+      - name: Test pathfinding planner
+        if: matrix.config.target == 'Android64'
+        run: c++ -std=c++17 -Wall -Wextra -Werror tests/pathfinding_planner.cpp -o /tmp/geobot-pathfinder-test && /tmp/geobot-pathfinder-test
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:

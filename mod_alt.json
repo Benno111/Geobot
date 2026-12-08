@@ -66,6 +66,12 @@
             "type": "title",
             "name": "Macro"
         },
+        "pathfinding_enabled": {
+            "type": "bool",
+            "name": "Experimental Pathfinding",
+            "description": "Automatically searches nearby cube obstacles in practice/editor playtests from the start. Saves .gbpath routes and input measurements. Disable for manual play.",
+            "default": false
+        },
         "macro_accuracy": {
             "type": "string",
             "name": "Accuracy",
