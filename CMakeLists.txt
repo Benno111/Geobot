@@ -12,7 +12,7 @@ if (APPLE)
     endif()
 endif()
 
-project(geobot VERSION 2.0.0)
+project(geobot VERSION 2.1.1)
 option(geobot_FAST_BUILD "Optimize build settings for faster compile times" ON)
 option(geobot_ENABLE_TEST_BUILDS "Enable test targets in this project and dependencies" OFF)
 set(BUILD_TESTING ${geobot_ENABLE_TEST_BUILDS} CACHE BOOL "Build tests" FORCE)

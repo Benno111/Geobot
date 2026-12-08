@@ -1,4 +1,8 @@
 # Geobot Changelog
+# 2.1.1
+* Fix Android and iOS search keyboards remaining open when loading or selecting macros, including Select All and replacement confirmation.
+* Synchronize the CMake project version with the mod manifest.
+
 # 2.0.0
 * Target Geometry Dash 2.2091 with the Geode nightly SDK.
 * Temporarily suspend iOS builds until the official 2.2091 bindings provide the required hook addresses.

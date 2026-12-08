@@ -40,6 +40,17 @@ namespace {
 	}
 #endif
 
+	// A row's touch handler may swallow the tap before TextInput sees it.
+	// Release IME focus explicitly while the search field is still alive.
+	void dismissMacroSearchKeyboard(LoadMacroLayer* layer) {
+#if defined(GEODE_IS_ANDROID) || defined(GEODE_IS_IOS)
+		if (layer->searchInput)
+			layer->searchInput->unfocus();
+#else
+		(void)layer;
+#endif
+	}
+
 	CCSprite* createFavoriteSprite(bool active);
 
 	constexpr size_t kMacroListBatchSize = 12;
@@ -313,6 +324,7 @@ void LoadMacroLayer::deleteSelected(CCObject*) {
 }
 
 void LoadMacroLayer::onSelectAll(CCObject* obj) {
+	dismissMacroSearchKeyboard(this);
 	bool on = !static_cast<CCMenuItemToggler*>(obj)->isToggled();
 
 	for (size_t i = 0; i < allMacros.size(); i++) {
@@ -1140,6 +1152,7 @@ void MacroCell::handleLoad() {
 }
 
 void MacroCell::onLoad(CCObject*) {
+	dismissMacroSearchKeyboard(static_cast<LoadMacroLayer*>(loadLayer));
 	if (Global::get().macro.inputs.empty() || isMerge)
 		return handleLoad();
 
@@ -1187,6 +1200,7 @@ void MacroCell::deleteMacro(bool reload) {
 }
 
 void MacroCell::onSelect(CCObject*) {
+	dismissMacroSearchKeyboard(static_cast<LoadMacroLayer*>(loadLayer));
 	selectMacro(true);
 }
 

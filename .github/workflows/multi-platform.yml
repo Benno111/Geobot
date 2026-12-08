@@ -43,6 +43,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check macro keyboard dismissal wiring
+        if: matrix.config.target == 'Android64'
+        run: node tests/macro_keyboard_dismissal.cjs
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
